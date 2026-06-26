@@ -1,0 +1,13 @@
+node_modules/
+.env
+*.log
+logs/
+uploads/
+data/
+backups/
+*.db
+.DS_Store
+*.env.local
+dist/
+.nyc_output/
+coverage/

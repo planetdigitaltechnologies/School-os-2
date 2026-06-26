@@ -1,0 +1,4396 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1E40AF" />
+    <meta
+      name="description"
+      content="School OS Kenya - Complete School Management System"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="School OS" />
+    <title>School OS Kenya</title>
+    <link rel="manifest" id="manifest-placeholder" />
+    <style>
+      :root {
+        --primary: #1e40af;
+        --primary-light: #3b82f6;
+        --primary-dark: #1e3a8a;
+        --secondary: #2563eb;
+        --accent: #f59e0b;
+        --accent-light: #fcd34d;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --info: #3b82f6;
+        --bg: #f0f4f8;
+        --surface: #ffffff;
+        --surface2: #f8fafc;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --text2: #475569;
+        --text3: #94a3b8;
+        --sidebar-w: 260px;
+        --header-h: 64px;
+        --radius: 10px;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.07), 0 1px 2px rgba(0, 0, 0, 0.05);
+        --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07),
+          0 2px 4px rgba(0, 0, 0, 0.05);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.5;
+        min-height: 100vh;
+      }
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+      /* ── AUTH SCREEN ── */
+      #auth-screen {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        background: linear-gradient(
+          135deg,
+          #1e3a8a 0%,
+          #1e40af 50%,
+          #2563eb 100%
+        );
+        padding: 20px;
+      }
+      .auth-card {
+        background: var(--surface);
+        border-radius: 16px;
+        padding: 40px;
+        width: 100%;
+        max-width: 420px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      }
+      .auth-logo {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 32px;
+        justify-content: center;
+      }
+      .auth-logo-icon {
+        width: 48px;
+        height: 48px;
+        background: var(--primary);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .auth-logo-text {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--primary);
+      }
+      .auth-logo-sub {
+        font-size: 11px;
+        color: var(--text3);
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+      }
+      .auth-title {
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: var(--text);
+      }
+      .auth-sub {
+        color: var(--text2);
+        font-size: 13px;
+        margin-bottom: 28px;
+      }
+      .form-group {
+        margin-bottom: 16px;
+      }
+      .form-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text2);
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+      }
+      .form-control {
+        width: 100%;
+        padding: 11px 14px;
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        font-size: 14px;
+        color: var(--text);
+        background: var(--surface);
+        transition: border-color 0.2s;
+      }
+      .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 10px 18px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: var(--primary-dark);
+      }
+      .btn-full {
+        width: 100%;
+        padding: 12px;
+      }
+      .demo-accounts {
+        margin-top: 20px;
+        padding: 16px;
+        background: var(--surface2);
+        border-radius: 8px;
+        border: 1px solid var(--border);
+      }
+      .demo-title {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text3);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        margin-bottom: 10px;
+      }
+      .demo-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--border);
+        cursor: pointer;
+        transition: all 0.2s;
+        border-radius: 6px;
+        padding: 6px 8px;
+      }
+      .demo-item:hover {
+        background: var(--bg);
+      }
+      .demo-item:last-child {
+        border-bottom: none;
+      }
+      .demo-role {
+        font-weight: 600;
+        font-size: 12px;
+        color: var(--primary);
+      }
+      .demo-creds {
+        font-size: 11px;
+        color: var(--text3);
+      }
+      .demo-use {
+        font-size: 11px;
+        color: var(--primary);
+        font-weight: 500;
+      }
+
+      /* ── APP LAYOUT ── */
+      #app {
+        display: none;
+        min-height: 100vh;
+      }
+      .app-layout {
+        display: flex;
+        min-height: 100vh;
+      }
+      .sidebar {
+        width: var(--sidebar-w);
+        background: var(--primary-dark);
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100vh;
+        overflow-y: auto;
+        z-index: 100;
+        transition: transform 0.3s;
+      }
+      .sidebar-header {
+        padding: 18px 20px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .sidebar-logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .sidebar-logo-icon {
+        width: 36px;
+        height: 36px;
+        background: var(--accent);
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: #fff;
+        font-size: 15px;
+        flex-shrink: 0;
+      }
+      .sidebar-logo-text {
+        font-size: 15px;
+        font-weight: 700;
+        color: #fff;
+      }
+      .sidebar-school {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.5);
+        margin-top: 1px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 170px;
+      }
+      .sidebar-nav {
+        flex: 1;
+        padding: 12px 10px;
+        overflow-y: auto;
+      }
+      .nav-section {
+        margin-bottom: 20px;
+      }
+      .nav-section-title {
+        font-size: 10px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.4);
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        padding: 0 10px;
+        margin-bottom: 6px;
+      }
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.75);
+        transition: all 0.15s;
+        white-space: nowrap;
+      }
+      .nav-item:hover,
+      .nav-item.active {
+        background: rgba(255, 255, 255, 0.12);
+        color: #fff;
+      }
+      .nav-item.active {
+        background: rgba(255, 255, 255, 0.15);
+      }
+      .nav-icon {
+        width: 18px;
+        text-align: center;
+        flex-shrink: 0;
+        font-size: 15px;
+      }
+      .nav-badge {
+        margin-left: auto;
+        background: var(--accent);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 10px;
+      }
+      .sidebar-user {
+        padding: 14px 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .sidebar-user-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .user-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 13px;
+        color: #fff;
+        flex-shrink: 0;
+      }
+      .user-name {
+        font-size: 13px;
+        font-weight: 500;
+        color: #fff;
+      }
+      .user-role {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.5);
+      }
+      .btn-logout {
+        margin-left: auto;
+        background: none;
+        border: none;
+        color: rgba(255, 255, 255, 0.5);
+        cursor: pointer;
+        font-size: 16px;
+        padding: 4px;
+      }
+      .btn-logout:hover {
+        color: #fff;
+      }
+
+      /* ── MAIN CONTENT ── */
+      .main-content {
+        margin-left: var(--sidebar-w);
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+      .top-bar {
+        height: var(--header-h);
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        padding: 0 24px;
+        gap: 16px;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        box-shadow: var(--shadow);
+      }
+      .top-bar-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+        flex: 1;
+      }
+      .top-bar-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .btn-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        cursor: pointer;
+        color: var(--text2);
+        font-size: 16px;
+        transition: all 0.15s;
+      }
+      .btn-icon:hover {
+        background: var(--bg);
+        color: var(--primary);
+      }
+      .notification-dot {
+        position: relative;
+      }
+      .notification-dot::after {
+        content: "";
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 7px;
+        height: 7px;
+        background: var(--danger);
+        border-radius: 50%;
+        border: 2px solid var(--surface);
+      }
+      .page {
+        display: none;
+        padding: 24px;
+        flex: 1;
+      }
+      .page.active {
+        display: block;
+      }
+
+      /* ── CARDS & STATS ── */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .stat-card {
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 20px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+      }
+      .stat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        margin-bottom: 14px;
+      }
+      .stat-value {
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1;
+      }
+      .stat-label {
+        font-size: 12px;
+        color: var(--text2);
+        margin-top: 4px;
+      }
+      .stat-change {
+        font-size: 11px;
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .stat-up {
+        color: var(--success);
+      }
+      .stat-down {
+        color: var(--danger);
+      }
+      .stat-blue .stat-icon {
+        background: #dbeafe;
+        color: var(--primary);
+      }
+      .stat-green .stat-icon {
+        background: #d1fae5;
+        color: var(--success);
+      }
+      .stat-amber .stat-icon {
+        background: #fef3c7;
+        color: var(--warning);
+      }
+      .stat-red .stat-icon {
+        background: #fee2e2;
+        color: var(--danger);
+      }
+      .stat-purple .stat-icon {
+        background: #ede9fe;
+        color: #7c3aed;
+      }
+
+      /* ── TABLES ── */
+      .card {
+        background: var(--surface);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .card-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .card-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .card-body {
+        padding: 20px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table.tbl {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .tbl th {
+        padding: 11px 14px;
+        text-align: left;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text2);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        background: var(--surface2);
+        border-bottom: 1px solid var(--border);
+      }
+      .tbl td {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--text);
+      }
+      .tbl tr:last-child td {
+        border-bottom: none;
+      }
+      .tbl tr:hover td {
+        background: var(--surface2);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .badge-blue {
+        background: #dbeafe;
+        color: #1d4ed8;
+      }
+      .badge-green {
+        background: #d1fae5;
+        color: #065f46;
+      }
+      .badge-red {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .badge-amber {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .badge-gray {
+        background: #f1f5f9;
+        color: #475569;
+      }
+      .badge-purple {
+        background: #ede9fe;
+        color: #5b21b6;
+      }
+
+      /* ── FORMS ── */
+      .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 200;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .modal-overlay.open {
+        display: flex;
+      }
+      .modal {
+        background: var(--surface);
+        border-radius: 14px;
+        padding: 28px;
+        width: 100%;
+        max-width: 560px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      }
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+      .modal-title {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .btn-close {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 18px;
+        color: var(--text3);
+        padding: 2px;
+      }
+      .btn-close:hover {
+        color: var(--text);
+      }
+      .form-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        margin-top: 24px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+      .btn-secondary {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        color: var(--text2);
+      }
+      .btn-secondary:hover {
+        background: var(--bg);
+      }
+      .btn-success {
+        background: var(--success);
+        color: #fff;
+      }
+      .btn-success:hover {
+        background: #059669;
+      }
+      .btn-danger {
+        background: var(--danger);
+        color: #fff;
+      }
+      .btn-danger:hover {
+        background: #dc2626;
+      }
+      .btn-warning {
+        background: var(--warning);
+        color: #fff;
+      }
+      .btn-warning:hover {
+        background: #d97706;
+      }
+      .btn-sm {
+        padding: 7px 14px;
+        font-size: 12px;
+      }
+      .btn-xs {
+        padding: 4px 10px;
+        font-size: 11px;
+        border-radius: 6px;
+      }
+
+      /* ── SEARCH & FILTER ── */
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+      .search-box {
+        position: relative;
+        flex: 1;
+        min-width: 200px;
+      }
+      .search-box input {
+        width: 100%;
+        padding: 9px 14px 9px 36px;
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        font-size: 13px;
+        background: var(--surface);
+        color: var(--text);
+      }
+      .search-box input:focus {
+        outline: none;
+        border-color: var(--primary);
+      }
+      .search-icon {
+        position: absolute;
+        left: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text3);
+        font-size: 14px;
+      }
+      select.form-control {
+        cursor: pointer;
+      }
+
+      /* ── CHART BARS ── */
+      .chart-bar-group {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .chart-bar-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .chart-bar-label {
+        width: 120px;
+        font-size: 12px;
+        color: var(--text2);
+        text-align: right;
+        flex-shrink: 0;
+      }
+      .chart-bar-track {
+        flex: 1;
+        height: 22px;
+        background: var(--bg);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .chart-bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        padding-left: 8px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #fff;
+        transition: width 0.5s ease;
+      }
+      .chart-bar-val {
+        width: 50px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text);
+        flex-shrink: 0;
+      }
+
+      /* ── ATTENDANCE GRID ── */
+      .attendance-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 10px;
+      }
+      .att-card {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        cursor: pointer;
+        transition: all 0.15s;
+        text-align: center;
+      }
+      .att-card:hover {
+        border-color: var(--primary);
+      }
+      .att-card.present {
+        border-color: var(--success);
+        background: #f0fdf4;
+      }
+      .att-card.absent {
+        border-color: var(--danger);
+        background: #fef2f2;
+      }
+      .att-card.late {
+        border-color: var(--warning);
+        background: #fffbeb;
+      }
+      .att-name {
+        font-size: 12px;
+        font-weight: 500;
+        margin-top: 6px;
+      }
+      .att-number {
+        font-size: 10px;
+        color: var(--text3);
+      }
+
+      /* ── FEE METER ── */
+      .fee-progress {
+        background: var(--bg);
+        border-radius: 8px;
+        height: 10px;
+        overflow: hidden;
+        margin-top: 8px;
+      }
+      .fee-progress-fill {
+        height: 100%;
+        border-radius: 8px;
+        transition: width 0.5s ease;
+      }
+      .progress-blue {
+        background: var(--primary);
+      }
+      .progress-green {
+        background: var(--success);
+      }
+      .progress-amber {
+        background: var(--warning);
+      }
+      .progress-red {
+        background: var(--danger);
+      }
+
+      /* ── CBC RUBRIC ── */
+      .rubric-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .rubric-cell {
+        padding: 10px;
+        border-radius: 8px;
+        text-align: center;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: all 0.15s;
+        font-size: 12px;
+      }
+      .rubric-cell:hover {
+        border-color: var(--primary);
+      }
+      .rubric-cell.selected {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.15);
+      }
+      .rubric-4 {
+        background: #d1fae5;
+        color: #065f46;
+      }
+      .rubric-3 {
+        background: #dbeafe;
+        color: #1d4ed8;
+      }
+      .rubric-2 {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .rubric-1 {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .rubric-label {
+        font-weight: 700;
+        font-size: 16px;
+        margin-bottom: 2px;
+      }
+      .rubric-desc {
+        font-size: 10px;
+      }
+
+      /* ── TIMETABLE ── */
+      .timetable {
+        overflow-x: auto;
+      }
+      .tt-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 600px;
+      }
+      .tt-table th {
+        padding: 10px 12px;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text2);
+        background: var(--surface2);
+        border: 1px solid var(--border);
+      }
+      .tt-table td {
+        padding: 8px;
+        border: 1px solid var(--border);
+        vertical-align: top;
+        min-height: 60px;
+        font-size: 11px;
+      }
+      .tt-slot {
+        padding: 6px 8px;
+        border-radius: 6px;
+        margin: 2px 0;
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .tt-math {
+        background: #ede9fe;
+        color: #5b21b6;
+      }
+      .tt-english {
+        background: #dbeafe;
+        color: #1d4ed8;
+      }
+      .tt-science {
+        background: #d1fae5;
+        color: #065f46;
+      }
+      .tt-social {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .tt-pe {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .tt-art {
+        background: #fce7f3;
+        color: #9d174d;
+      }
+
+      /* ── TOAST ── */
+      #toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .toast-item {
+        padding: 12px 18px;
+        border-radius: 10px;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 500;
+        box-shadow: var(--shadow-md);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        animation: slideIn 0.3s ease;
+        max-width: 340px;
+      }
+      .toast-success {
+        background: var(--success);
+      }
+      .toast-error {
+        background: var(--danger);
+      }
+      .toast-info {
+        background: var(--primary);
+      }
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateX(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      /* ── PWA BANNER ── */
+      #pwa-banner {
+        display: none;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--primary);
+        color: #fff;
+        padding: 14px 20px;
+        z-index: 500;
+        align-items: center;
+        gap: 12px;
+        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.2);
+      }
+      #pwa-banner.show {
+        display: flex;
+      }
+      .pwa-text {
+        flex: 1;
+        font-size: 13px;
+      }
+      .pwa-text strong {
+        display: block;
+        font-size: 14px;
+      }
+
+      /* ── RESPONSIVE ── */
+      @media (max-width: 768px) {
+        .sidebar {
+          transform: translateX(-100%);
+          z-index: 300;
+        }
+        .sidebar.open {
+          transform: translateX(0);
+        }
+        .main-content {
+          margin-left: 0;
+        }
+        .stats-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .page {
+          padding: 16px;
+        }
+        #mobile-menu-btn {
+          display: flex;
+        }
+        .mobile-overlay {
+          display: none;
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.4);
+          z-index: 200;
+        }
+        .mobile-overlay.open {
+          display: block;
+        }
+      }
+      #mobile-menu-btn {
+        display: none;
+        width: 36px;
+        height: 36px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        cursor: pointer;
+        background: var(--surface);
+        color: var(--text2);
+        font-size: 18px;
+        flex-shrink: 0;
+      }
+
+      /* ── UTILS ── */
+      .flex {
+        display: flex;
+      }
+      .flex-center {
+        align-items: center;
+      }
+      .gap-2 {
+        gap: 8px;
+      }
+      .gap-3 {
+        gap: 12px;
+      }
+      .text-sm {
+        font-size: 12px;
+      }
+      .text-xs {
+        font-size: 11px;
+      }
+      .text-muted {
+        color: var(--text2);
+      }
+      .fw-6 {
+        font-weight: 600;
+      }
+      .mt-1 {
+        margin-top: 4px;
+      }
+      .mt-2 {
+        margin-top: 8px;
+      }
+      .mt-3 {
+        margin-top: 12px;
+      }
+      .mt-4 {
+        margin-top: 16px;
+      }
+      .mb-4 {
+        margin-bottom: 16px;
+      }
+      .mb-5 {
+        margin-bottom: 20px;
+      }
+      .w-full {
+        width: 100%;
+      }
+      .section-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 4px;
+      }
+      .section-sub {
+        font-size: 13px;
+        color: var(--text2);
+        margin-bottom: 24px;
+      }
+      .empty-state {
+        text-align: center;
+        padding: 48px 24px;
+        color: var(--text2);
+      }
+      .empty-icon {
+        font-size: 48px;
+        margin-bottom: 12px;
+      }
+      .empty-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 6px;
+      }
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .three-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 20px;
+      }
+      @media (max-width: 600px) {
+        .two-col,
+        .three-col {
+          grid-template-columns: 1fr;
+        }
+        .rubric-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .tab-bar {
+        display: flex;
+        gap: 4px;
+        border-bottom: 2px solid var(--border);
+        margin-bottom: 20px;
+      }
+      .tab {
+        padding: 9px 16px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        color: var(--text2);
+        border-bottom: 2px solid transparent;
+        margin-bottom: -2px;
+        border-radius: 6px 6px 0 0;
+        transition: all 0.15s;
+      }
+      .tab:hover {
+        color: var(--primary);
+        background: var(--surface2);
+      }
+      .tab.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+        font-weight: 600;
+      }
+      .tab-content {
+        display: none;
+      }
+      .tab-content.active {
+        display: block;
+      }
+      .info-box {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 8px;
+        padding: 14px;
+        font-size: 12.5px;
+        color: #1d4ed8;
+        margin-bottom: 16px;
+      }
+      .warning-box {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-radius: 8px;
+        padding: 14px;
+        font-size: 12.5px;
+        color: #92400e;
+        margin-bottom: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ╔══════════════════════════════════╗ -->
+    <!-- ║         AUTH SCREEN              ║ -->
+    <!-- ╚══════════════════════════════════╝ -->
+    <div id="auth-screen">
+      <div class="auth-card">
+        <div class="auth-logo">
+          <div class="auth-logo-icon">S</div>
+          <div>
+            <div class="auth-logo-text">School OS Kenya</div>
+            <div class="auth-logo-sub">School Management Platform</div>
+          </div>
+        </div>
+        <div class="auth-title">Welcome back</div>
+        <div class="auth-sub">Sign in to manage your school</div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input
+            class="form-control"
+            type="email"
+            id="login-email"
+            placeholder="admin@school.ac.ke"
+            value="admin@greenvalley.ac.ke"
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input
+            class="form-control"
+            type="password"
+            id="login-password"
+            placeholder="••••••••"
+            value="admin123"
+          />
+        </div>
+        <button class="btn btn-primary btn-full" onclick="doLogin()">
+          Sign In
+        </button>
+        <div class="demo-accounts">
+          <div class="demo-title">Demo Accounts — click to use</div>
+          <div
+            class="demo-item"
+            onclick="fillDemo('admin@greenvalley.ac.ke','admin123','admin')"
+          >
+            <span
+              ><span class="demo-role">School Admin</span><br /><span
+                class="demo-creds"
+                >admin@greenvalley.ac.ke</span
+              ></span
+            >
+            <span class="demo-use">Use →</span>
+          </div>
+          <div
+            class="demo-item"
+            onclick="fillDemo('teacher@greenvalley.ac.ke','teacher123','teacher')"
+          >
+            <span
+              ><span class="demo-role">Teacher</span><br /><span
+                class="demo-creds"
+                >teacher@greenvalley.ac.ke</span
+              ></span
+            >
+            <span class="demo-use">Use →</span>
+          </div>
+          <div
+            class="demo-item"
+            onclick="fillDemo('parent@gmail.com','parent123','parent')"
+          >
+            <span
+              ><span class="demo-role">Parent</span><br /><span
+                class="demo-creds"
+                >parent@gmail.com</span
+              ></span
+            >
+            <span class="demo-use">Use →</span>
+          </div>
+          <div
+            class="demo-item"
+            onclick="fillDemo('principal@greenvalley.ac.ke','principal123','principal')"
+          >
+            <span
+              ><span class="demo-role">Principal</span><br /><span
+                class="demo-creds"
+                >principal@greenvalley.ac.ke</span
+              ></span
+            >
+            <span class="demo-use">Use →</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ╔══════════════════════════════════╗ -->
+    <!-- ║             APP                  ║ -->
+    <!-- ╚══════════════════════════════════╝ -->
+    <div id="app">
+      <div class="app-layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+          <div class="sidebar-header">
+            <div class="sidebar-logo">
+              <div class="sidebar-logo-icon">S</div>
+              <div>
+                <div class="sidebar-logo-text">School OS</div>
+                <div class="sidebar-school" id="school-name-sidebar">
+                  Green Valley Academy
+                </div>
+              </div>
+            </div>
+          </div>
+          <nav class="sidebar-nav" id="sidebar-nav">
+            <!-- Rendered by JS based on role -->
+          </nav>
+          <div class="sidebar-user">
+            <div class="sidebar-user-info">
+              <div class="user-avatar" id="user-avatar-sb">AD</div>
+              <div>
+                <div class="user-name" id="user-name-sb">Admin User</div>
+                <div class="user-role" id="user-role-sb">School Admin</div>
+              </div>
+              <button class="btn-logout" onclick="doLogout()" title="Sign Out">
+                ⏻
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- MOBILE OVERLAY -->
+        <div
+          class="mobile-overlay"
+          id="mobile-overlay"
+          onclick="closeSidebar()"
+        ></div>
+
+        <!-- MAIN -->
+        <main class="main-content">
+          <div class="top-bar">
+            <button id="mobile-menu-btn" onclick="openSidebar()">☰</button>
+            <div class="top-bar-title" id="page-title">Dashboard</div>
+            <div class="top-bar-actions">
+              <button
+                class="btn-icon notification-dot"
+                onclick="showPage('notifications')"
+                title="Notifications"
+              >
+                🔔
+              </button>
+              <button
+                class="btn-icon"
+                onclick="showPage('settings')"
+                title="Settings"
+              >
+                ⚙
+              </button>
+              <div
+                class="user-avatar"
+                id="user-avatar-tb"
+                style="
+                  width: 34px;
+                  height: 34px;
+                  font-size: 12px;
+                  cursor: pointer;
+                  flex-shrink: 0;
+                "
+                onclick="showPage('settings')"
+              >
+                AD
+              </div>
+            </div>
+          </div>
+
+          <!-- PAGES -->
+          <!-- 1. DASHBOARD -->
+          <div class="page active" id="page-dashboard">
+            <div class="section-title">Dashboard</div>
+            <div class="section-sub" id="dashboard-sub">
+              Welcome back! Here's your school overview for today.
+            </div>
+            <div class="stats-grid" id="stats-grid"></div>
+            <div class="two-col">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">📊 Fee Collection by Class</div>
+                  <span class="badge badge-blue">This Term</span>
+                </div>
+                <div class="card-body">
+                  <div class="chart-bar-group" id="fee-chart"></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">📅 Today's Attendance</div>
+                  <span class="badge badge-green" id="att-summary-badge"
+                    >Loading…</span
+                  >
+                </div>
+                <div class="card-body">
+                  <div class="chart-bar-group" id="att-chart"></div>
+                </div>
+              </div>
+            </div>
+            <div class="two-col mt-4">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">🔔 Recent Activity</div>
+                </div>
+                <div
+                  class="card-body"
+                  id="recent-activity"
+                  style="padding: 0"
+                ></div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">📆 Upcoming Events</div>
+                </div>
+                <div
+                  class="card-body"
+                  id="upcoming-events"
+                  style="padding: 0"
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. STUDENTS -->
+          <div class="page" id="page-students">
+            <div class="section-title">Student Management</div>
+            <div class="section-sub">
+              Manage all student records, profiles, and information.
+            </div>
+            <div class="toolbar">
+              <div class="search-box">
+                <span class="search-icon">🔍</span
+                ><input
+                  type="text"
+                  placeholder="Search students…"
+                  oninput="filterStudents(this.value)"
+                  id="student-search"
+                />
+              </div>
+              <select
+                class="form-control"
+                style="width: auto"
+                onchange="filterStudentsByClass(this.value)"
+                id="class-filter"
+              >
+                <option value="">All Classes</option>
+              </select>
+              <button
+                class="btn btn-primary btn-sm"
+                onclick="openModal('modal-add-student')"
+              >
+                + Add Student
+              </button>
+              <button
+                class="btn btn-secondary btn-sm"
+                onclick="exportStudents()"
+              >
+                ⬇ Export
+              </button>
+            </div>
+            <div class="card">
+              <div class="table-wrap">
+                <table class="tbl">
+                  <thead>
+                    <tr>
+                      <th>Adm No.</th>
+                      <th>Name</th>
+                      <th>Class</th>
+                      <th>Gender</th>
+                      <th>Guardian</th>
+                      <th>Fee Balance</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="students-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. ADMISSIONS -->
+          <div class="page" id="page-admissions">
+            <div class="section-title">Admissions</div>
+            <div class="section-sub">
+              Manage new student applications and admissions process.
+            </div>
+            <div class="tab-bar">
+              <div
+                class="tab active"
+                onclick="switchTab(this,'tab-applications')"
+              >
+                Applications
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-new-admission')">
+                New Admission
+              </div>
+            </div>
+            <div class="tab-content active" id="tab-applications">
+              <div class="toolbar">
+                <div class="search-box">
+                  <span class="search-icon">🔍</span
+                  ><input
+                    type="text"
+                    placeholder="Search applications…"
+                    oninput="filterAdmissions(this.value)"
+                  />
+                </div>
+                <select class="form-control" style="width: auto">
+                  <option>All Status</option>
+                  <option>Pending</option>
+                  <option>Approved</option>
+                  <option>Rejected</option>
+                </select>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Ref No.</th>
+                        <th>Applicant Name</th>
+                        <th>Date Applied</th>
+                        <th>Grade Applied</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admissions-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-new-admission">
+              <div class="card">
+                <div class="card-body">
+                  <div class="info-box">
+                    ℹ Fill in the form below to register a new student directly.
+                    This will create a student record immediately upon approval.
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">First Name *</label
+                      ><input
+                        class="form-control"
+                        id="adm-fname"
+                        placeholder="John"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Last Name *</label
+                      ><input
+                        class="form-control"
+                        id="adm-lname"
+                        placeholder="Kamau"
+                      />
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">Date of Birth *</label
+                      ><input class="form-control" type="date" id="adm-dob" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Gender *</label>
+                      <select class="form-control" id="adm-gender">
+                        <option>Male</option>
+                        <option>Female</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">Grade/Class Applying *</label>
+                      <select class="form-control" id="adm-grade">
+                        <option>Grade 1</option>
+                        <option>Grade 2</option>
+                        <option>Grade 3</option>
+                        <option>Grade 4</option>
+                        <option>Grade 5</option>
+                        <option>Grade 6</option>
+                        <option>Grade 7 (JSS1)</option>
+                        <option>Grade 8 (JSS2)</option>
+                        <option>Grade 9 (JSS3)</option>
+                        <option>Form 1</option>
+                        <option>Form 2</option>
+                        <option>Form 3</option>
+                        <option>Form 4</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Previous School</label
+                      ><input
+                        class="form-control"
+                        id="adm-prev-school"
+                        placeholder="Previous school name"
+                      />
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">Parent/Guardian Name *</label
+                      ><input
+                        class="form-control"
+                        id="adm-parent"
+                        placeholder="James Kamau"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Parent Phone *</label
+                      ><input
+                        class="form-control"
+                        id="adm-phone"
+                        placeholder="0712345678"
+                      />
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Residential Address</label
+                    ><input
+                      class="form-control"
+                      id="adm-address"
+                      placeholder="Thika, Kiambu County"
+                    />
+                  </div>
+                  <div class="form-actions" style="justify-content: flex-start">
+                    <button class="btn btn-primary" onclick="submitAdmission()">
+                      Submit Application
+                    </button>
+                    <button
+                      class="btn btn-success"
+                      onclick="admitStudentDirectly()"
+                    >
+                      Admit Directly (Skip Review)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. ACADEMICS -->
+          <div class="page" id="page-academics">
+            <div class="section-title">Academic Management</div>
+            <div class="section-sub">
+              Manage subjects, classes, streams, and timetables.
+            </div>
+            <div class="tab-bar">
+              <div class="tab active" onclick="switchTab(this,'tab-classes')">
+                Classes & Streams
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-subjects')">
+                Subjects
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-timetable')">
+                Timetable
+              </div>
+            </div>
+            <div class="tab-content active" id="tab-classes">
+              <div class="toolbar">
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-class')"
+                >
+                  + Add Class
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Class</th>
+                        <th>Stream</th>
+                        <th>Class Teacher</th>
+                        <th>Students</th>
+                        <th>Capacity</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="classes-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-subjects">
+              <div class="toolbar">
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-subject')"
+                >
+                  + Add Subject
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Subject Code</th>
+                        <th>Subject Name</th>
+                        <th>Level</th>
+                        <th>Teacher</th>
+                        <th>Periods/Week</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="subjects-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-timetable">
+              <div class="toolbar">
+                <select
+                  class="form-control"
+                  style="width: auto"
+                  id="tt-class-select"
+                  onchange="renderTimetable()"
+                >
+                  <option>Grade 7 (JSS1)</option>
+                  <option>Grade 8 (JSS2)</option>
+                  <option>Form 1</option>
+                  <option>Form 2</option>
+                </select>
+                <button
+                  class="btn btn-secondary btn-sm"
+                  onclick="printTimetable()"
+                >
+                  🖨 Print
+                </button>
+              </div>
+              <div class="card">
+                <div class="card-body timetable">
+                  <div id="timetable-container"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. ATTENDANCE -->
+          <div class="page" id="page-attendance">
+            <div class="section-title">Attendance Management</div>
+            <div class="section-sub">
+              Mark and track daily student attendance by class.
+            </div>
+            <div class="tab-bar">
+              <div class="tab active" onclick="switchTab(this,'tab-mark-att')">
+                Mark Attendance
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-att-report')">
+                Attendance Report
+              </div>
+            </div>
+            <div class="tab-content active" id="tab-mark-att">
+              <div class="toolbar">
+                <input
+                  type="date"
+                  class="form-control"
+                  id="att-date"
+                  style="width: auto"
+                  value=""
+                />
+                <select
+                  class="form-control"
+                  id="att-class"
+                  style="width: auto"
+                  onchange="loadAttendanceClass()"
+                >
+                  <option>Grade 7 (JSS1)</option>
+                  <option>Grade 8 (JSS2)</option>
+                  <option>Form 1</option>
+                </select>
+                <select class="form-control" style="width: auto">
+                  <option>Morning Session</option>
+                  <option>Afternoon Session</option>
+                </select>
+                <button
+                  class="btn btn-success btn-sm"
+                  onclick="markAllPresent()"
+                >
+                  ✓ Mark All Present
+                </button>
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="saveAttendance()"
+                >
+                  💾 Save Attendance
+                </button>
+              </div>
+              <div class="info-box">
+                Click a student card to toggle:
+                <strong>Present (green)</strong> →
+                <strong>Absent (red)</strong> → <strong>Late (yellow)</strong> →
+                Present
+              </div>
+              <div class="attendance-grid" id="att-grid"></div>
+            </div>
+            <div class="tab-content" id="tab-att-report">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">Monthly Summary</div>
+                </div>
+                <div class="card-body">
+                  <div class="chart-bar-group" id="att-monthly-chart"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. CBC ASSESSMENT -->
+          <div class="page" id="page-cbc">
+            <div class="section-title">CBC/CBE Assessment</div>
+            <div class="section-sub">
+              Competency-based curriculum assessments with rubric scoring.
+            </div>
+            <div class="tab-bar">
+              <div class="tab active" onclick="switchTab(this,'tab-cbc-enter')">
+                Enter Assessment
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-cbc-report')">
+                Assessment Reports
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-report-cards')">
+                Report Cards
+              </div>
+            </div>
+            <div class="tab-content active" id="tab-cbc-enter">
+              <div class="toolbar">
+                <select
+                  class="form-control"
+                  style="width: auto"
+                  id="cbc-class-sel"
+                >
+                  <option>Grade 7 (JSS1)</option>
+                  <option>Grade 8 (JSS2)</option>
+                </select>
+                <select
+                  class="form-control"
+                  style="width: auto"
+                  id="cbc-subject-sel"
+                >
+                  <option>Mathematics</option>
+                  <option>English</option>
+                  <option>Science</option>
+                  <option>Kiswahili</option>
+                  <option>Social Studies</option>
+                </select>
+                <select class="form-control" style="width: auto">
+                  <option>Term 1 2025</option>
+                  <option>Term 2 2025</option>
+                  <option>Term 3 2025</option>
+                </select>
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="loadCBCStudents()"
+                >
+                  Load Students
+                </button>
+              </div>
+              <div id="cbc-assessment-area"></div>
+            </div>
+            <div class="tab-content" id="tab-cbc-report">
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Student</th>
+                        <th>Class</th>
+                        <th>Math</th>
+                        <th>English</th>
+                        <th>Science</th>
+                        <th>Kiswahili</th>
+                        <th>Social Studies</th>
+                        <th>Average</th>
+                        <th>Grade</th>
+                      </tr>
+                    </thead>
+                    <tbody id="cbc-report-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-report-cards">
+              <div class="toolbar">
+                <select
+                  class="form-control"
+                  style="width: auto"
+                  id="rc-class-sel"
+                >
+                  <option>Grade 7 (JSS1)</option>
+                  <option>Grade 8 (JSS2)</option>
+                </select>
+                <select class="form-control" style="width: auto">
+                  <option>Term 1 2025</option>
+                  <option>Term 2 2025</option>
+                </select>
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="generateReportCard()"
+                >
+                  Generate Report Cards
+                </button>
+                <button class="btn btn-secondary btn-sm">🖨 Print All</button>
+              </div>
+              <div id="report-card-area"></div>
+            </div>
+          </div>
+
+          <!-- 7. FEE MANAGEMENT -->
+          <div class="page" id="page-fees">
+            <div class="section-title">Fee Management</div>
+            <div class="section-sub">
+              Track, collect, and manage school fees with M-Pesa integration.
+            </div>
+            <div class="stats-grid" id="fee-stats-grid"></div>
+            <div class="tab-bar">
+              <div class="tab active" onclick="switchTab(this,'tab-fee-list')">
+                Fee Statements
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-fee-pay')">
+                Record Payment
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-fee-struct')">
+                Fee Structure
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-mpesa')">
+                M-Pesa STK
+              </div>
+            </div>
+            <div class="tab-content active" id="tab-fee-list">
+              <div class="toolbar">
+                <div class="search-box">
+                  <span class="search-icon">🔍</span
+                  ><input
+                    type="text"
+                    placeholder="Search student…"
+                    oninput="filterFees(this.value)"
+                  />
+                </div>
+                <select
+                  class="form-control"
+                  style="width: auto"
+                  onchange="filterFeesByClass(this.value)"
+                >
+                  <option value="">All Classes</option>
+                </select>
+                <button class="btn btn-secondary btn-sm" onclick="exportFees()">
+                  ⬇ Export
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Adm No.</th>
+                        <th>Student</th>
+                        <th>Class</th>
+                        <th>Term Fee</th>
+                        <th>Paid</th>
+                        <th>Balance</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="fees-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-fee-pay">
+              <div class="card" style="max-width: 500px">
+                <div class="card-body">
+                  <div class="form-group">
+                    <label class="form-label">Admission Number *</label>
+                    <input
+                      class="form-control"
+                      id="pay-adm"
+                      placeholder="GVA/2024/001"
+                      oninput="lookupStudent(this.value)"
+                    />
+                    <div
+                      id="student-lookup-result"
+                      style="
+                        margin-top: 6px;
+                        font-size: 12px;
+                        color: var(--text2);
+                      "
+                    ></div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Amount (KSh) *</label
+                    ><input
+                      class="form-control"
+                      type="number"
+                      id="pay-amount"
+                      placeholder="5000"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Payment Method</label>
+                    <select class="form-control" id="pay-method">
+                      <option>M-Pesa</option>
+                      <option>Cash</option>
+                      <option>Bank Transfer</option>
+                      <option>Cheque</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Transaction Reference</label
+                    ><input
+                      class="form-control"
+                      id="pay-ref"
+                      placeholder="e.g. QJ7ABCXYZ1 (M-Pesa code)"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Payment Date</label
+                    ><input class="form-control" type="date" id="pay-date" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Notes</label
+                    ><textarea
+                      class="form-control"
+                      id="pay-notes"
+                      rows="2"
+                      placeholder="Optional notes"
+                    ></textarea>
+                  </div>
+                  <div class="form-actions" style="justify-content: flex-start">
+                    <button class="btn btn-primary" onclick="recordPayment()">
+                      Record Payment & Print Receipt
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-fee-struct">
+              <div class="toolbar">
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-fee-struct')"
+                >
+                  + Add Fee Item
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Fee Item</th>
+                        <th>Grade Level</th>
+                        <th>Term 1</th>
+                        <th>Term 2</th>
+                        <th>Term 3</th>
+                        <th>Annual</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="fee-struct-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-mpesa">
+              <div class="card" style="max-width: 480px">
+                <div class="card-body">
+                  <div class="info-box">
+                    📱 Send an M-Pesa STK push directly to parent's phone.
+                    They'll get a prompt to complete payment.
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Parent Phone Number *</label
+                    ><input
+                      class="form-control"
+                      id="mpesa-phone"
+                      placeholder="0712345678"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Amount (KSh) *</label
+                    ><input
+                      class="form-control"
+                      type="number"
+                      id="mpesa-amount"
+                      placeholder="5000"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Account Reference</label
+                    ><input
+                      class="form-control"
+                      id="mpesa-ref"
+                      placeholder="e.g. GVA/2024/001 - John Kamau"
+                    />
+                  </div>
+                  <button class="btn btn-success" onclick="sendMpesaSTK()">
+                    📲 Send STK Push
+                  </button>
+                  <div
+                    id="mpesa-status"
+                    style="margin-top: 12px; font-size: 13px"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 8. STAFF & HR -->
+          <div class="page" id="page-hr">
+            <div class="section-title">HR & Staff Management</div>
+            <div class="section-sub">
+              Manage staff records, leave, and payroll.
+            </div>
+            <div class="tab-bar">
+              <div
+                class="tab active"
+                onclick="switchTab(this,'tab-staff-list')"
+              >
+                Staff Records
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-leave')">
+                Leave Requests
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-payroll')">
+                Payroll
+              </div>
+            </div>
+            <div class="tab-content active" id="tab-staff-list">
+              <div class="toolbar">
+                <div class="search-box">
+                  <span class="search-icon">🔍</span
+                  ><input
+                    type="text"
+                    placeholder="Search staff…"
+                    oninput="filterStaff(this.value)"
+                  />
+                </div>
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-staff')"
+                >
+                  + Add Staff
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Staff ID</th>
+                        <th>Name</th>
+                        <th>Department</th>
+                        <th>Role</th>
+                        <th>Phone</th>
+                        <th>Salary</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="staff-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-leave">
+              <div class="toolbar">
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-leave-req')"
+                >
+                  + New Leave Request
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Staff Member</th>
+                        <th>Leave Type</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Days</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="leave-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-payroll">
+              <div class="toolbar">
+                <select class="form-control" style="width: auto">
+                  <option>June 2025</option>
+                  <option>May 2025</option>
+                  <option>April 2025</option>
+                </select>
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="generatePayroll()"
+                >
+                  Generate Payroll
+                </button>
+                <button class="btn btn-secondary btn-sm">
+                  ⬇ Export Payslips
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Staff</th>
+                        <th>Basic Salary</th>
+                        <th>Allowances</th>
+                        <th>Gross</th>
+                        <th>NHIF</th>
+                        <th>NSSF</th>
+                        <th>PAYE</th>
+                        <th>Net Pay</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="payroll-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 9. COMMUNICATION -->
+          <div class="page" id="page-communication">
+            <div class="section-title">Communication Center</div>
+            <div class="section-sub">
+              Send SMS, emails, and WhatsApp messages to parents and staff.
+            </div>
+            <div class="tab-bar">
+              <div class="tab active" onclick="switchTab(this,'tab-compose')">
+                Compose Message
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-msg-history')">
+                Message History
+              </div>
+            </div>
+            <div class="tab-content active" id="tab-compose">
+              <div class="two-col">
+                <div class="card">
+                  <div class="card-body">
+                    <div class="form-group">
+                      <label class="form-label">Channel</label>
+                      <select class="form-control" id="msg-channel">
+                        <option value="sms">📱 SMS</option>
+                        <option value="whatsapp">💬 WhatsApp</option>
+                        <option value="email">📧 Email</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Recipients</label>
+                      <select class="form-control" id="msg-recipients">
+                        <option>All Parents</option>
+                        <option>All Teachers</option>
+                        <option>All Staff</option>
+                        <option>Grade 7 Parents</option>
+                        <option>Grade 8 Parents</option>
+                        <option>Form 1 Parents</option>
+                        <option>Form 2 Parents</option>
+                        <option>Form 3 Parents</option>
+                        <option>Form 4 Parents</option>
+                        <option>Fee Defaulters</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Subject (Email only)</label
+                      ><input
+                        class="form-control"
+                        id="msg-subject"
+                        placeholder="e.g. End of Term Notice"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Message *</label>
+                      <textarea
+                        class="form-control"
+                        id="msg-body"
+                        rows="6"
+                        placeholder="Type your message here…"
+                      ></textarea>
+                      <div
+                        style="
+                          font-size: 11px;
+                          color: var(--text3);
+                          margin-top: 4px;
+                        "
+                        id="sms-char-count"
+                      >
+                        0 / 160 characters
+                      </div>
+                    </div>
+                    <div
+                      class="form-actions"
+                      style="justify-content: flex-start"
+                    >
+                      <button class="btn btn-primary" onclick="sendMessage()">
+                        📤 Send Now
+                      </button>
+                      <button
+                        class="btn btn-secondary"
+                        onclick="scheduleMessage()"
+                      >
+                        🕐 Schedule
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div class="card mb-4">
+                    <div class="card-header">
+                      <div class="card-title">📋 Message Templates</div>
+                    </div>
+                    <div class="card-body" style="padding: 0">
+                      <div id="msg-templates"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-msg-history">
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Channel</th>
+                        <th>Recipients</th>
+                        <th>Message</th>
+                        <th>Sent</th>
+                        <th>Failed</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="msg-history-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 10. AI ASSISTANT -->
+          <div class="page" id="page-ai">
+            <div class="section-title">AI Teacher Assistant</div>
+            <div class="section-sub">
+              Generate exams, lesson plans, report comments, and marking schemes
+              using AI.
+            </div>
+            <div class="tab-bar">
+              <div class="tab active" onclick="switchTab(this,'tab-ai-exam')">
+                Exam Generator
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-ai-lesson')">
+                Lesson Planner
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-ai-comment')">
+                Report Comments
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-ai-marking')">
+                Marking Scheme
+              </div>
+            </div>
+            <div class="tab-content active" id="tab-ai-exam">
+              <div class="two-col">
+                <div>
+                  <div class="card">
+                    <div class="card-body">
+                      <div class="form-row">
+                        <div class="form-group">
+                          <label class="form-label">Subject *</label>
+                          <select class="form-control" id="ai-exam-subject">
+                            <option>Mathematics</option>
+                            <option>English</option>
+                            <option>Science & Technology</option>
+                            <option>Kiswahili</option>
+                            <option>Social Studies</option>
+                            <option>CRE</option>
+                            <option>Agriculture</option>
+                          </select>
+                        </div>
+                        <div class="form-group">
+                          <label class="form-label">Grade/Level *</label>
+                          <select class="form-control" id="ai-exam-grade">
+                            <option>Grade 7 (CBC)</option>
+                            <option>Grade 8 (CBC)</option>
+                            <option>Grade 9 (CBC)</option>
+                            <option>Form 1</option>
+                            <option>Form 2</option>
+                            <option>Form 3</option>
+                            <option>Form 4 (KCSE)</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="form-row">
+                        <div class="form-group">
+                          <label class="form-label">Number of Questions</label>
+                          <select class="form-control" id="ai-exam-qcount">
+                            <option>10</option>
+                            <option>20</option>
+                            <option>30</option>
+                            <option>40</option>
+                            <option>50</option>
+                          </select>
+                        </div>
+                        <div class="form-group">
+                          <label class="form-label">Question Types</label>
+                          <select class="form-control" id="ai-exam-type">
+                            <option>Mixed (MCQ + Structured)</option>
+                            <option>Multiple Choice Only</option>
+                            <option>Structured Questions Only</option>
+                            <option>Essay Questions</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">Topics to Cover</label>
+                        <input
+                          class="form-control"
+                          id="ai-exam-topics"
+                          placeholder="e.g. Fractions, Decimals, Percentages"
+                        />
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label"
+                          >Additional Instructions</label
+                        >
+                        <textarea
+                          class="form-control"
+                          id="ai-exam-notes"
+                          rows="2"
+                          placeholder="e.g. Include diagrams for geometry questions, follow CBC format…"
+                        ></textarea>
+                      </div>
+                      <button
+                        class="btn btn-primary"
+                        onclick="generateExam()"
+                        id="btn-gen-exam"
+                      >
+                        🤖 Generate Exam
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div class="card" style="min-height: 200px">
+                    <div class="card-header">
+                      <div class="card-title">Generated Exam</div>
+                      <button
+                        class="btn btn-secondary btn-xs"
+                        onclick="copyAIResult('ai-exam-result')"
+                      >
+                        📋 Copy
+                      </button>
+                    </div>
+                    <div class="card-body">
+                      <div
+                        id="ai-exam-result"
+                        style="
+                          white-space: pre-wrap;
+                          font-size: 13px;
+                          color: var(--text);
+                          line-height: 1.7;
+                          min-height: 150px;
+                        "
+                      >
+                        <div class="empty-state">
+                          <div class="empty-icon">📝</div>
+                          <div>Generated exam will appear here</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-ai-lesson">
+              <div class="two-col">
+                <div class="card">
+                  <div class="card-body">
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">Subject *</label
+                        ><input
+                          class="form-control"
+                          id="ai-lesson-subject"
+                          placeholder="Mathematics"
+                        />
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">Grade</label
+                        ><input
+                          class="form-control"
+                          id="ai-lesson-grade"
+                          placeholder="Grade 8"
+                        />
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Topic *</label
+                      ><input
+                        class="form-control"
+                        id="ai-lesson-topic"
+                        placeholder="e.g. Introduction to Algebra"
+                      />
+                    </div>
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">Duration (mins)</label
+                        ><input
+                          class="form-control"
+                          type="number"
+                          id="ai-lesson-duration"
+                          value="40"
+                        />
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">Learner Objectives</label
+                        ><input
+                          class="form-control"
+                          id="ai-lesson-objectives"
+                          placeholder="3 key outcomes"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      class="btn btn-primary"
+                      onclick="generateLessonPlan()"
+                      id="btn-gen-lesson"
+                    >
+                      🤖 Generate Lesson Plan
+                    </button>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-title">Lesson Plan</div>
+                    <button
+                      class="btn btn-secondary btn-xs"
+                      onclick="copyAIResult('ai-lesson-result')"
+                    >
+                      📋 Copy
+                    </button>
+                  </div>
+                  <div class="card-body">
+                    <div
+                      id="ai-lesson-result"
+                      style="
+                        white-space: pre-wrap;
+                        font-size: 13px;
+                        line-height: 1.7;
+                        min-height: 200px;
+                      "
+                    >
+                      <div class="empty-state">
+                        <div class="empty-icon">📋</div>
+                        <div>Lesson plan will appear here</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-ai-comment">
+              <div class="two-col">
+                <div class="card">
+                  <div class="card-body">
+                    <div class="form-group">
+                      <label class="form-label">Student Name</label
+                      ><input
+                        class="form-control"
+                        id="ai-comment-name"
+                        placeholder="John Kamau"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Performance Level</label>
+                      <select class="form-control" id="ai-comment-level">
+                        <option>Excellent (4 - Exceeds Expectation)</option>
+                        <option>Good (3 - Meets Expectation)</option>
+                        <option>Average (2 - Approaching Expectation)</option>
+                        <option>Below Average (1 - Below Expectation)</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label"
+                        >Notable Strengths / Weaknesses</label
+                      >
+                      <textarea
+                        class="form-control"
+                        id="ai-comment-notes"
+                        rows="3"
+                        placeholder="e.g. Strong in numeracy, struggles with reading comprehension, very participative in class..."
+                      ></textarea>
+                    </div>
+                    <button
+                      class="btn btn-primary"
+                      onclick="generateComment()"
+                      id="btn-gen-comment"
+                    >
+                      🤖 Generate Comment
+                    </button>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-title">Report Comment</div>
+                    <button
+                      class="btn btn-secondary btn-xs"
+                      onclick="copyAIResult('ai-comment-result')"
+                    >
+                      📋 Copy
+                    </button>
+                  </div>
+                  <div class="card-body">
+                    <div
+                      id="ai-comment-result"
+                      style="
+                        white-space: pre-wrap;
+                        font-size: 13px;
+                        line-height: 1.7;
+                        min-height: 200px;
+                      "
+                    >
+                      <div class="empty-state">
+                        <div class="empty-icon">💬</div>
+                        <div>Report comment will appear here</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-ai-marking">
+              <div class="two-col">
+                <div class="card">
+                  <div class="card-body">
+                    <div class="form-group">
+                      <label class="form-label">Subject & Grade</label
+                      ><input
+                        class="form-control"
+                        id="ai-mark-subject"
+                        placeholder="Mathematics - Grade 8"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Paste Questions *</label
+                      ><textarea
+                        class="form-control"
+                        id="ai-mark-questions"
+                        rows="6"
+                        placeholder="Paste your exam questions here…"
+                      ></textarea>
+                    </div>
+                    <button
+                      class="btn btn-primary"
+                      onclick="generateMarkingScheme()"
+                      id="btn-gen-marking"
+                    >
+                      🤖 Generate Marking Scheme
+                    </button>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-title">Marking Scheme</div>
+                    <button
+                      class="btn btn-secondary btn-xs"
+                      onclick="copyAIResult('ai-marking-result')"
+                    >
+                      📋 Copy
+                    </button>
+                  </div>
+                  <div class="card-body">
+                    <div
+                      id="ai-marking-result"
+                      style="
+                        white-space: pre-wrap;
+                        font-size: 13px;
+                        line-height: 1.7;
+                        min-height: 200px;
+                      "
+                    >
+                      <div class="empty-state">
+                        <div class="empty-icon">✅</div>
+                        <div>Marking scheme will appear here</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 11. PARENT PORTAL -->
+          <div class="page" id="page-parent">
+            <div class="section-title">Parent Portal</div>
+            <div class="section-sub">
+              View your child's progress, fees, and receive school
+              communications.
+            </div>
+            <div id="parent-student-selector" style="margin-bottom: 20px">
+              <div class="card">
+                <div class="card-body">
+                  <div
+                    style="
+                      font-size: 13px;
+                      color: var(--text2);
+                      margin-bottom: 12px;
+                    "
+                  >
+                    Viewing information for:
+                  </div>
+                  <div
+                    id="parent-children-list"
+                    style="display: flex; gap: 10px; flex-wrap: wrap"
+                  ></div>
+                </div>
+              </div>
+            </div>
+            <div class="three-col">
+              <div class="stat-card stat-blue">
+                <div class="stat-icon">📚</div>
+                <div class="stat-value" id="parent-att-pct">94%</div>
+                <div class="stat-label">Attendance Rate</div>
+              </div>
+              <div class="stat-card stat-amber">
+                <div class="stat-icon">💰</div>
+                <div class="stat-value" id="parent-balance">KSh 8,500</div>
+                <div class="stat-label">Fee Balance</div>
+              </div>
+              <div class="stat-card stat-green">
+                <div class="stat-icon">⭐</div>
+                <div class="stat-value" id="parent-avg">3.2</div>
+                <div class="stat-label">Avg CBC Score</div>
+              </div>
+            </div>
+            <div class="two-col mt-4">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">📅 Recent Attendance</div>
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Morning</th>
+                        <th>Afternoon</th>
+                      </tr>
+                    </thead>
+                    <tbody id="parent-att-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">💳 Recent Payments</div>
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Receipt</th>
+                      </tr>
+                    </thead>
+                    <tbody id="parent-pay-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 12. REPORTS -->
+          <div class="page" id="page-reports">
+            <div class="section-title">Reports & Analytics</div>
+            <div class="section-sub">
+              Generate and export comprehensive school reports.
+            </div>
+            <div class="stats-grid">
+              <div
+                class="stat-card stat-blue"
+                style="cursor: pointer"
+                onclick="generateReport('students')"
+              >
+                <div class="stat-icon">👨‍🎓</div>
+                <div class="stat-value">Student Report</div>
+                <div class="stat-label">Full student list with status</div>
+              </div>
+              <div
+                class="stat-card stat-amber"
+                style="cursor: pointer"
+                onclick="generateReport('fees')"
+              >
+                <div class="stat-icon">💰</div>
+                <div class="stat-value">Fee Report</div>
+                <div class="stat-label">Collections, balances, defaulters</div>
+              </div>
+              <div
+                class="stat-card stat-green"
+                style="cursor: pointer"
+                onclick="generateReport('attendance')"
+              >
+                <div class="stat-icon">📅</div>
+                <div class="stat-value">Attendance Report</div>
+                <div class="stat-label">Daily and monthly summaries</div>
+              </div>
+              <div
+                class="stat-card stat-purple"
+                style="cursor: pointer"
+                onclick="generateReport('academic')"
+              >
+                <div class="stat-icon">📊</div>
+                <div class="stat-value">Academic Report</div>
+                <div class="stat-label">Subject and class performance</div>
+              </div>
+            </div>
+            <div class="card mt-4" id="report-output" style="display: none">
+              <div class="card-header">
+                <div class="card-title" id="report-output-title">Report</div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    class="btn btn-secondary btn-xs"
+                    onclick="printReport()"
+                  >
+                    🖨 Print
+                  </button>
+                  <button
+                    class="btn btn-primary btn-xs"
+                    onclick="exportReportCSV()"
+                  >
+                    ⬇ Export CSV
+                  </button>
+                </div>
+              </div>
+              <div class="card-body" id="report-output-body"></div>
+            </div>
+          </div>
+
+          <!-- 13. SETTINGS -->
+          <div class="page" id="page-settings">
+            <div class="section-title">School Settings</div>
+            <div class="section-sub">
+              Configure your school profile and system preferences.
+            </div>
+            <div class="tab-bar">
+              <div
+                class="tab active"
+                onclick="switchTab(this,'tab-school-profile')"
+              >
+                School Profile
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-terms')">
+                Academic Terms
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-users')">
+                User Accounts
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-database')">
+                Database
+              </div>
+            </div>
+            <div class="tab-content active" id="tab-school-profile">
+              <div class="card" style="max-width: 600px">
+                <div class="card-body">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">School Name *</label
+                      ><input
+                        class="form-control"
+                        id="s-name"
+                        value="Green Valley Academy"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">School Code (KNEC/MOE)</label
+                      ><input
+                        class="form-control"
+                        id="s-code"
+                        value="GVA/001/2024"
+                      />
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">School Type</label>
+                      <select class="form-control" id="s-type">
+                        <option>Primary School</option>
+                        <option>Junior Secondary (JSS)</option>
+                        <option selected>Secondary School</option>
+                        <option>College</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Curriculum</label>
+                      <select class="form-control" id="s-curriculum">
+                        <option selected>CBC (Competency Based)</option>
+                        <option>8-4-4</option>
+                        <option>IGCSE</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">County</label
+                      ><input
+                        class="form-control"
+                        id="s-county"
+                        value="Kiambu County"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Sub-County</label
+                      ><input
+                        class="form-control"
+                        id="s-subcounty"
+                        value="Thika Sub-County"
+                      />
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">Principal Name</label
+                      ><input
+                        class="form-control"
+                        id="s-principal"
+                        value="Dr. Mary Wanjiku"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Phone</label
+                      ><input
+                        class="form-control"
+                        id="s-phone"
+                        value="0712345678"
+                      />
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Email</label
+                    ><input
+                      class="form-control"
+                      id="s-email"
+                      value="admin@greenvalley.ac.ke"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Motto</label
+                    ><input
+                      class="form-control"
+                      id="s-motto"
+                      value="Excellence Through Learning"
+                    />
+                  </div>
+                  <div class="form-actions" style="justify-content: flex-start">
+                    <button
+                      class="btn btn-primary"
+                      onclick="saveSchoolSettings()"
+                    >
+                      Save Settings
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-terms">
+              <div class="card" style="max-width: 600px">
+                <div class="card-body">
+                  <div class="info-box">
+                    ℹ Academic terms define billing periods for the fee
+                    management system.
+                  </div>
+                  <div id="terms-list"></div>
+                  <button
+                    class="btn btn-primary btn-sm mt-3"
+                    onclick="addTerm()"
+                  >
+                    + Add Term
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-users">
+              <div class="toolbar">
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-user')"
+                >
+                  + Add User
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Last Login</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="users-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-database">
+              <div class="card" style="max-width: 600px">
+                <div class="card-body">
+                  <div class="warning-box">
+                    ⚠ The database is stored in your browser's localStorage.
+                    Data persists across sessions on this device.
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 12px">
+                    <div class="stat-card" style="cursor: default">
+                      <div class="stat-label">Database Status</div>
+                      <div
+                        class="stat-value"
+                        style="font-size: 16px; color: var(--success)"
+                      >
+                        ✓ Active (SQLite via localStorage)
+                      </div>
+                    </div>
+                    <div
+                      id="db-stats"
+                      style="
+                        display: grid;
+                        grid-template-columns: 1fr 1fr 1fr;
+                        gap: 10px;
+                      "
+                    ></div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap">
+                      <button
+                        class="btn btn-secondary btn-sm"
+                        onclick="exportDatabase()"
+                      >
+                        ⬇ Export Data (JSON)
+                      </button>
+                      <button
+                        class="btn btn-secondary btn-sm"
+                        onclick="importDatabase()"
+                      >
+                        ⬆ Import Data
+                      </button>
+                      <button
+                        class="btn btn-danger btn-sm"
+                        onclick="resetDatabase()"
+                      >
+                        🗑 Reset Database
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 14. NOTIFICATIONS -->
+          <div class="page" id="page-notifications">
+            <div class="section-title">Notifications</div>
+            <div class="section-sub">
+              School alerts, reminders, and system notifications.
+            </div>
+            <div class="card">
+              <div
+                class="card-body"
+                id="notifications-list"
+                style="padding: 0"
+              ></div>
+            </div>
+          </div>
+
+          <!-- 15. INVENTORY -->
+          <div class="page" id="page-inventory">
+            <div class="section-title">Inventory Management</div>
+            <div class="section-sub">
+              Track school assets, stock, and procurement.
+            </div>
+            <div class="stats-grid" id="inv-stats"></div>
+            <div class="tab-bar">
+              <div class="tab active" onclick="switchTab(this,'tab-assets')">
+                Assets
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-stock')">
+                Stock & Supplies
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-purchases')">
+                Purchase Orders
+              </div>
+            </div>
+            <div class="tab-content active" id="tab-assets">
+              <div class="toolbar">
+                <div class="search-box">
+                  <span class="search-icon">🔍</span
+                  ><input
+                    type="text"
+                    placeholder="Search assets…"
+                    oninput="filterAssets(this.value)"
+                  />
+                </div>
+                <select
+                  class="form-control"
+                  style="width: auto"
+                  onchange="filterAssetCategory(this.value)"
+                >
+                  <option value="">All Categories</option>
+                  <option>Furniture</option>
+                  <option>Electronics</option>
+                  <option>Sports Equipment</option>
+                  <option>Laboratory</option>
+                  <option>Library</option>
+                </select>
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-asset')"
+                >
+                  + Add Asset
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Asset ID</th>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Quantity</th>
+                        <th>Condition</th>
+                        <th>Location</th>
+                        <th>Value (KSh)</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="assets-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-stock">
+              <div class="toolbar">
+                <div class="search-box">
+                  <span class="search-icon">🔍</span
+                  ><input type="text" placeholder="Search stock…" />
+                </div>
+                <button class="btn btn-warning btn-sm">
+                  ⚠ Low Stock Alert (3)
+                </button>
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-stock')"
+                >
+                  + Add Item
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Category</th>
+                        <th>In Stock</th>
+                        <th>Min Level</th>
+                        <th>Unit</th>
+                        <th>Last Updated</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="stock-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-purchases">
+              <div class="toolbar">
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-purchase')"
+                >
+                  + New Purchase Order
+                </button>
+                <button class="btn btn-secondary btn-sm">⬇ Export</button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>PO Number</th>
+                        <th>Item Description</th>
+                        <th>Supplier</th>
+                        <th>Qty</th>
+                        <th>Amount (KSh)</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="purchases-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 16. TRANSPORT -->
+          <div class="page" id="page-transport">
+            <div class="section-title">Transport Management</div>
+            <div class="section-sub">
+              Manage school buses, routes, and driver assignments.
+            </div>
+            <div class="stats-grid" id="transport-stats"></div>
+            <div class="tab-bar">
+              <div class="tab active" onclick="switchTab(this,'tab-vehicles')">
+                Vehicles
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-routes')">
+                Routes
+              </div>
+              <div class="tab" onclick="switchTab(this,'tab-drivers')">
+                Drivers
+              </div>
+            </div>
+            <div class="tab-content active" id="tab-vehicles">
+              <div class="toolbar">
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-vehicle')"
+                >
+                  + Add Vehicle
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Reg. No.</th>
+                        <th>Make/Model</th>
+                        <th>Type</th>
+                        <th>Capacity</th>
+                        <th>Driver</th>
+                        <th>Route</th>
+                        <th>Fuel</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="vehicles-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-routes">
+              <div class="toolbar">
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-route')"
+                >
+                  + Add Route
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Route</th>
+                        <th>Stops</th>
+                        <th>Distance (km)</th>
+                        <th>Vehicle</th>
+                        <th>Students</th>
+                        <th>Fee/Term</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="routes-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-drivers">
+              <div class="toolbar">
+                <button
+                  class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-driver')"
+                >
+                  + Add Driver
+                </button>
+              </div>
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>License No.</th>
+                        <th>Phone</th>
+                        <th>Vehicle</th>
+                        <th>License Expiry</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="drivers-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 17. ANALYTICS (Principal Dashboard) -->
+          <div class="page" id="page-analytics">
+            <div class="section-title">School Analytics</div>
+            <div class="section-sub">
+              Comprehensive performance metrics and trend analysis.
+            </div>
+            <div class="stats-grid" id="analytics-stats"></div>
+            <div class="two-col">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">
+                    📊 Subject Performance — Term 2 2025
+                  </div>
+                </div>
+                <div class="card-body">
+                  <canvas id="chart-subjects" height="220"></canvas>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">📈 Fee Collection Trend</div>
+                </div>
+                <div class="card-body">
+                  <canvas id="chart-fees-trend" height="220"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="two-col mt-4">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">📅 Attendance by Class</div>
+                </div>
+                <div class="card-body">
+                  <canvas id="chart-attendance" height="220"></canvas>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">🎓 Student Enrollment by Level</div>
+                </div>
+                <div class="card-body">
+                  <canvas id="chart-enrollment" height="220"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="card mt-4">
+              <div class="card-header">
+                <div class="card-title">
+                  🏆 Top Performing Students — Term 2 2025
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="tbl">
+                  <thead>
+                    <tr>
+                      <th>Rank</th>
+                      <th>Student</th>
+                      <th>Class</th>
+                      <th>Math</th>
+                      <th>English</th>
+                      <th>Science</th>
+                      <th>Avg Score</th>
+                      <th>Grade</th>
+                    </tr>
+                  </thead>
+                  <tbody id="top-students-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </main>
+        <!-- /main-content -->
+      </div>
+      <!-- /app-layout -->
+    </div>
+    <!-- /app -->
+
+    <!-- MODALS -->
+    <div class="modal-overlay" id="modal-add-student">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">Add New Student</div>
+          <button class="btn-close" onclick="closeModal('modal-add-student')">
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name *</label
+            ><input class="form-control" id="ns-fname" placeholder="John" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name *</label
+            ><input class="form-control" id="ns-lname" placeholder="Kamau" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label
+            ><input class="form-control" type="date" id="ns-dob" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Gender</label
+            ><select class="form-control" id="ns-gender">
+              <option>Male</option>
+              <option>Female</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Class *</label
+            ><select class="form-control" id="ns-class">
+              <option>Grade 7 (JSS1)</option>
+              <option>Grade 8 (JSS2)</option>
+              <option>Grade 9 (JSS3)</option>
+              <option>Form 1</option>
+              <option>Form 2</option>
+              <option>Form 3</option>
+              <option>Form 4</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stream</label
+            ><select class="form-control" id="ns-stream">
+              <option>A</option>
+              <option>B</option>
+              <option>C</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Guardian Name *</label
+            ><input
+              class="form-control"
+              id="ns-guardian"
+              placeholder="James Kamau"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Guardian Phone *</label
+            ><input
+              class="form-control"
+              id="ns-gphone"
+              placeholder="0712345678"
+            />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Medical Notes</label
+          ><input
+            class="form-control"
+            id="ns-medical"
+            placeholder="Any allergies, conditions…"
+          />
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-student')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="addStudent()">
+            Add Student
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-add-class">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">Add Class / Stream</div>
+          <button class="btn-close" onclick="closeModal('modal-add-class')">
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Class Name *</label
+            ><input
+              class="form-control"
+              id="nc-name"
+              placeholder="e.g. Grade 7"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stream</label
+            ><input
+              class="form-control"
+              id="nc-stream"
+              placeholder="e.g. A, B, C or JSS1"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Class Teacher</label
+            ><input
+              class="form-control"
+              id="nc-teacher"
+              placeholder="Teacher name"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Capacity</label
+            ><input
+              class="form-control"
+              type="number"
+              id="nc-capacity"
+              value="40"
+            />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-class')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="addClass()">
+            Add Class
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-add-staff">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">Add Staff Member</div>
+          <button class="btn-close" onclick="closeModal('modal-add-staff')">
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name *</label
+            ><input class="form-control" id="nst-fname" placeholder="Mary" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name *</label
+            ><input class="form-control" id="nst-lname" placeholder="Wanjiku" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Role *</label>
+            <select class="form-control" id="nst-role">
+              <option>Teacher</option>
+              <option>Principal</option>
+              <option>Deputy Principal</option>
+              <option>Accountant</option>
+              <option>Secretary</option>
+              <option>Librarian</option>
+              <option>Nurse</option>
+              <option>Support Staff</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <select class="form-control" id="nst-dept">
+              <option>Sciences</option>
+              <option>Languages</option>
+              <option>Humanities</option>
+              <option>Mathematics</option>
+              <option>Technical</option>
+              <option>Administration</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Phone</label
+            ><input
+              class="form-control"
+              id="nst-phone"
+              placeholder="0712345678"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Basic Salary (KSh)</label
+            ><input
+              class="form-control"
+              type="number"
+              id="nst-salary"
+              placeholder="45000"
+            />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label
+          ><input
+            class="form-control"
+            id="nst-email"
+            placeholder="teacher@school.ac.ke"
+          />
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-staff')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="addStaff()">
+            Add Staff Member
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-add-user">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">Add System User</div>
+          <button class="btn-close" onclick="closeModal('modal-add-user')">
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Full Name *</label
+            ><input
+              class="form-control"
+              id="nu-name"
+              placeholder="John Otieno"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email *</label
+            ><input
+              class="form-control"
+              type="email"
+              id="nu-email"
+              placeholder="user@school.ac.ke"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Role *</label>
+            <select class="form-control" id="nu-role">
+              <option>Teacher</option>
+              <option>Principal</option>
+              <option>Accountant</option>
+              <option>Parent</option>
+              <option>School Admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password *</label
+            ><input
+              class="form-control"
+              type="password"
+              id="nu-pass"
+              placeholder="Minimum 8 characters"
+            />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-user')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="addUser()">
+            Create Account
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-leave-req">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">New Leave Request</div>
+          <button class="btn-close" onclick="closeModal('modal-leave-req')">
+            ✕
+          </button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Staff Member *</label
+          ><input class="form-control" id="lr-staff" placeholder="Staff name" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Leave Type</label>
+            <select class="form-control" id="lr-type">
+              <option>Annual Leave</option>
+              <option>Sick Leave</option>
+              <option>Maternity Leave</option>
+              <option>Paternity Leave</option>
+              <option>Compassionate Leave</option>
+              <option>Study Leave</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Days Requested</label
+            ><input class="form-control" type="number" id="lr-days" value="3" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">From Date *</label
+            ><input class="form-control" type="date" id="lr-from" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">To Date *</label
+            ><input class="form-control" type="date" id="lr-to" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Reason</label
+          ><textarea
+            class="form-control"
+            id="lr-reason"
+            rows="3"
+            placeholder="Brief reason for leave…"
+          ></textarea>
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-leave-req')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="submitLeave()">
+            Submit Request
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-add-subject">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">Add Subject</div>
+          <button class="btn-close" onclick="closeModal('modal-add-subject')">
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Subject Code</label
+            ><input
+              class="form-control"
+              id="nsub-code"
+              placeholder="e.g. AGR"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Subject Name *</label
+            ><input
+              class="form-control"
+              id="nsub-name"
+              placeholder="Agriculture"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Level</label>
+            <select class="form-control" id="nsub-level">
+              <option>All Levels</option>
+              <option>JSS</option>
+              <option>Senior</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Periods per Week</label
+            ><input
+              class="form-control"
+              type="number"
+              id="nsub-periods"
+              value="4"
+            />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assigned Teacher</label
+          ><input
+            class="form-control"
+            id="nsub-teacher"
+            placeholder="Teacher name"
+          />
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-subject')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="addSubjectRecord()">
+            Add Subject
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-add-fee-struct">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">Add Fee Structure Item</div>
+          <button
+            class="btn-close"
+            onclick="closeModal('modal-add-fee-struct')"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Fee Item *</label
+            ><input
+              class="form-control"
+              id="nfs-item"
+              placeholder="e.g. Boarding Fee"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Applicable Level</label
+            ><input
+              class="form-control"
+              id="nfs-level"
+              placeholder="All Levels / JSS / Senior"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Term 1 (KSh)</label
+            ><input class="form-control" type="number" id="nfs-t1" value="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Term 2 (KSh)</label
+            ><input class="form-control" type="number" id="nfs-t2" value="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Term 3 (KSh)</label
+            ><input class="form-control" type="number" id="nfs-t3" value="0" />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-fee-struct')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="saveFeeStruct()">
+            Add Fee Item
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INVENTORY MODALS -->
+    <div class="modal-overlay" id="modal-add-asset">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">Add Asset</div>
+          <button class="btn-close" onclick="closeModal('modal-add-asset')">
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Asset Name *</label
+            ><input
+              class="form-control"
+              id="na-name"
+              placeholder="e.g. Dell Laptop"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-control" id="na-cat">
+              <option>Electronics</option>
+              <option>Furniture</option>
+              <option>Sports Equipment</option>
+              <option>Laboratory</option>
+              <option>Library</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Quantity *</label
+            ><input class="form-control" type="number" id="na-qty" value="1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Condition</label>
+            <select class="form-control" id="na-cond">
+              <option>Excellent</option>
+              <option>Good</option>
+              <option>Fair</option>
+              <option>Poor</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Location</label
+            ><input
+              class="form-control"
+              id="na-loc"
+              placeholder="e.g. Computer Lab, Room 12"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Value (KSh)</label
+            ><input
+              class="form-control"
+              type="number"
+              id="na-val"
+              placeholder="45000"
+            />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-asset')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="addAsset()">
+            Add Asset
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-add-stock">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">Add Stock Item</div>
+          <button class="btn-close" onclick="closeModal('modal-add-stock')">
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Item Name *</label
+            ><input
+              class="form-control"
+              id="ns-item"
+              placeholder="e.g. Exercise Books"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-control" id="ns-cat">
+              <option>Stationery</option>
+              <option>Cleaning</option>
+              <option>Sports</option>
+              <option>Kitchen</option>
+              <option>Medical</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Quantity In Stock</label
+            ><input class="form-control" type="number" id="ns-qty" value="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Minimum Level</label
+            ><input class="form-control" type="number" id="ns-min" value="10" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Unit</label
+          ><input
+            class="form-control"
+            id="ns-unit"
+            placeholder="e.g. pieces, reams, boxes"
+          />
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-stock')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="addStockItem()">
+            Add Item
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-add-purchase">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">New Purchase Order</div>
+          <button class="btn-close" onclick="closeModal('modal-add-purchase')">
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Item Description *</label
+            ><input
+              class="form-control"
+              id="np-item"
+              placeholder="e.g. Whiteboard markers (box of 12)"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Supplier</label
+            ><input
+              class="form-control"
+              id="np-supplier"
+              placeholder="Supplier name"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Quantity</label
+            ><input class="form-control" type="number" id="np-qty" value="1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Total Amount (KSh)</label
+            ><input
+              class="form-control"
+              type="number"
+              id="np-amount"
+              placeholder="5000"
+            />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes</label
+          ><textarea class="form-control" id="np-notes" rows="2"></textarea>
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-purchase')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="addPurchase()">
+            Submit Order
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRANSPORT MODALS -->
+    <div class="modal-overlay" id="modal-add-vehicle">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">Add Vehicle</div>
+          <button class="btn-close" onclick="closeModal('modal-add-vehicle')">
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Registration No. *</label
+            ><input class="form-control" id="nv-reg" placeholder="KCA 123A" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Make/Model</label
+            ><input
+              class="form-control"
+              id="nv-model"
+              placeholder="Toyota Coaster"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <select class="form-control" id="nv-type">
+              <option>School Bus</option>
+              <option>Mini-bus</option>
+              <option>Van</option>
+              <option>Saloon</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Seating Capacity</label
+            ><input class="form-control" type="number" id="nv-cap" value="30" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assigned Driver</label
+          ><input
+            class="form-control"
+            id="nv-driver"
+            placeholder="Driver name"
+          />
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-vehicle')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="addVehicle()">
+            Add Vehicle
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-add-route">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">Add Transport Route</div>
+          <button class="btn-close" onclick="closeModal('modal-add-route')">
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Route Name *</label
+            ><input
+              class="form-control"
+              id="nr-name"
+              placeholder="e.g. Thika Road Route"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Distance (km)</label
+            ><input
+              class="form-control"
+              type="number"
+              id="nr-dist"
+              value="15"
+            />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stops (comma separated)</label
+          ><input
+            class="form-control"
+            id="nr-stops"
+            placeholder="e.g. Thika Town, Makongeni, Blue Post, School"
+          />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Assigned Vehicle</label
+            ><input
+              class="form-control"
+              id="nr-vehicle"
+              placeholder="Vehicle reg. no."
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fee per Term (KSh)</label
+            ><input
+              class="form-control"
+              type="number"
+              id="nr-fee"
+              value="4500"
+            />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-route')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="addRoute()">
+            Add Route
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-add-driver">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">Add Driver</div>
+          <button class="btn-close" onclick="closeModal('modal-add-driver')">
+            ✕
+          </button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Full Name *</label
+            ><input
+              class="form-control"
+              id="nd-name"
+              placeholder="John Mwangi"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone *</label
+            ><input
+              class="form-control"
+              id="nd-phone"
+              placeholder="0712345678"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">License Number</label
+            ><input
+              class="form-control"
+              id="nd-lic"
+              placeholder="DL/12345/2023"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">License Expiry</label
+            ><input class="form-control" type="date" id="nd-expiry" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assigned Vehicle</label
+          ><input class="form-control" id="nd-vehicle" placeholder="KCA 123A" />
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('modal-add-driver')"
+          >
+            Cancel
+          </button>
+          <button class="btn btn-primary" onclick="addDriver()">
+            Add Driver
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast"></div>
+
+    <!-- PWA INSTALL BANNER -->
+    <div id="pwa-banner">
+      <div>📱</div>
+      <div class="pwa-text">
+        <strong>Install School OS Kenya</strong>
+        Add to your home screen for offline access
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="installPWA()">
+        Install
+      </button>
+      <button
+        class="btn-close"
+        onclick="document.getElementById('pwa-banner').classList.remove('show')"
+        style="color: rgba(255, 255, 255, 0.7)"
+      >
+        ✕
+      </button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script>
+      // ║              SCHOOL OS KENYA — MAIN APP JS                   ║
+      // ║  SQLite-style database auto-created on first load            ║
+      // ╚══════════════════════════════════════════════════════════════╝
+      const API = "";
+
+      async function api(path, options = {}) {
+        const token = localStorage.getItem("token");
+
+        const response = await fetch(API + path, {
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          ...options,
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Request failed");
+        }
+
+        return data;
+      }
+      // ── DATABASE ENGINE (localStorage as SQLite replacement) ──────
+
+      /* PostgreSQL-only mode.
+   Removed localStorage demo database, seed users, and browser-side persistence.
+   All data should be loaded from backend API endpoints backed by PostgreSQL.
+*/
+      let DB = {};
+      function initDatabase() {
+        console.log("PostgreSQL mode enabled");
+      }
+      initDatabase();
+      document
+        .getElementById("msg-body")
+        ?.addEventListener("input", updateCharCount);
+
+      // Auto-login if session exists (using sessionStorage)
+      const lastUser = sessionStorage.getItem("schoolos_user");
+      if (lastUser) {
+        currentUser = JSON.parse(lastUser);
+        document.getElementById("auth-screen").style.display = "none";
+        document.getElementById("app").style.display = "block";
+        initApp();
+      }
+
+      // Save session on login
+      /*const origLogin = doLogin;
+      window.doLogin = function () {
+        const email = document.getElementById("login-email").value.trim();
+        const pass = document.getElementById("login-password").value.trim();
+        const user = DB.users.find(
+          (u) => u.email === email && u.password === pass
+        );
+        if (user) sessionStorage.setItem("schoolos_user", JSON.stringify(user));
+        origLogin();
+      };
+
+      const origLogout = doLogout;
+      window.doLogout = function () {
+        sessionStorage.removeItem("schoolos_user");
+        origLogout();
+      };
+*/
+      console.log(
+        "%c🏫 School OS Kenya v1.0",
+        "font-size:16px;font-weight:bold;color:#1E40AF"
+      );
+      console.log(
+        "%cDatabase initialized. All data stored in localStorage.",
+        "color:#10B981"
+      );
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1697 @@
+===== src/routes/academic.js =====
+'use strict';
+const express = require('express');
+const { v4: uuidv4 } = require('uuid');
+const router  = express.Router();
+const { query } = require('../db/pool');
+const { authenticate, isAdmin, isAdminOrPrin, isStaff, isTeacher } = require('../middleware/auth');
+const { ok, created, err, notFound, serverErr, auditLog, validateRequired } = require('../utils/helpers');
+const logger = require('../utils/logger');
+
+router.use(authenticate);
+
+// ════════════════════════════════════════════════════════════
+// ACADEMICS — Classes, Subjects, Timetables, Terms
+// ════════════════════════════════════════════════════════════
+
+// GET /api/academics/classes
+router.get('/classes', isStaff, async (req, res) => {
+  const { rows } = await query(
+    `SELECT c.*, u.name as teacher_name,
+            COUNT(s.id) as student_count
+     FROM classes c
+     LEFT JOIN users u ON u.id = c.teacher_id
+     LEFT JOIN students s ON s.class_id = c.id AND s.status = 'active'
+     WHERE c.school_id = $1
+     GROUP BY c.id, u.name ORDER BY c.name, c.stream`,
+    [req.schoolId]
+  );
+  return ok(res, rows);
+});
+
+// POST /api/academics/classes
+router.post('/classes', isAdmin, async (req, res) => {
+  const { name, stream, level, teacherId, capacity } = req.body;
+  if (!name) return err(res, 'Class name is required');
+  const { rows } = await query(
+    `INSERT INTO classes (id, school_id, name, stream, level, teacher_id, capacity)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+    [uuidv4(), req.schoolId, name, stream||null, level||null, teacherId||null, capacity||45]
+  );
+  return created(res, rows[0], 'Class created');
+});
+
+// PUT /api/academics/classes/:id
+router.put('/classes/:id', isAdmin, async (req, res) => {
+  const { name, stream, level, teacherId, capacity } = req.body;
+  const { rows } = await query(
+    `UPDATE classes SET name=COALESCE($1,name), stream=COALESCE($2,stream),
+     level=COALESCE($3,level), teacher_id=COALESCE($4,teacher_id), capacity=COALESCE($5,capacity)
+     WHERE id=$6 AND school_id=$7 RETURNING *`,
+    [name, stream, level, teacherId, capacity, req.params.id, req.schoolId]
+  );
+  if (!rows.length) return notFound(res, 'Class not found');
+  return ok(res, rows[0], 'Class updated');
+});
+
+// DELETE /api/academics/classes/:id
+router.delete('/classes/:id', isAdmin, async (req, res) => {
+  const { rows } = await query(
+    'SELECT COUNT(*) as cnt FROM students WHERE class_id=$1 AND status=$2', [req.params.id, 'active']
+  );
+  if (parseInt(rows[0].cnt) > 0) return err(res, 'Cannot delete class with active students. Reassign students first.');
+  await query('DELETE FROM classes WHERE id=$1 AND school_id=$2', [req.params.id, req.schoolId]);
+  return ok(res, {}, 'Class deleted');
+});
+
+// GET /api/academics/subjects
+router.get('/subjects', isStaff, async (req, res) => {
+  const { rows } = await query(
+    `SELECT sub.*, u.name as teacher_name FROM subjects sub
+     LEFT JOIN users u ON u.id = sub.teacher_id
+     WHERE sub.school_id = $1 AND sub.is_active = TRUE ORDER BY sub.name`,
+    [req.schoolId]
+  );
+  return ok(res, rows);
+});
+
+// POST /api/academics/subjects
+router.post('/subjects', isAdmin, async (req, res) => {
+  const { code, name, level, teacherId, periodsPerWeek } = req.body;
+  const missing = validateRequired(req.body, ['code', 'name']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+  const { rows } = await query(
+    `INSERT INTO subjects (id, school_id, code, name, level, teacher_id, periods_per_week)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+    [uuidv4(), req.schoolId, code.toUpperCase(), name, level||'All Levels', teacherId||null, periodsPerWeek||4]
+  );
+  return created(res, rows[0], 'Subject created');
+});
+
+// GET /api/academics/timetable/:classId
+router.get('/timetable/:classId', isStaff, async (req, res) => {
+  const { term, year } = req.query;
+  const { rows } = await query(
+    `SELECT t.*, sub.name as subject_name, sub.code, u.name as teacher_name
+     FROM timetables t
+     JOIN subjects sub ON sub.id = t.subject_id
+     LEFT JOIN users u ON u.id = t.teacher_id
+     WHERE t.class_id = $1 AND t.school_id = $2 AND t.term = $3 AND t.year = $4
+     ORDER BY t.day_of_week, t.period_no`,
+    [req.params.classId, req.schoolId, term||'Term 2', year||2025]
+  );
+  return ok(res, rows);
+});
+
+// POST /api/academics/timetable
+router.post('/timetable', isAdmin, async (req, res) => {
+  const { classId, subjectId, teacherId, dayOfWeek, periodNo, startTime, endTime, term, year } = req.body;
+  const missing = validateRequired(req.body, ['classId','subjectId','dayOfWeek','periodNo','startTime','endTime']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+  try {
+    const { rows } = await query(
+      `INSERT INTO timetables (id, school_id, class_id, subject_id, teacher_id, day_of_week, period_no, start_time, end_time, term, year)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+       ON CONFLICT (class_id, day_of_week, period_no, term, year)
+       DO UPDATE SET subject_id=$4, teacher_id=$5, start_time=$8, end_time=$9
+       RETURNING *`,
+      [uuidv4(), req.schoolId, classId, subjectId, teacherId||null, dayOfWeek, periodNo, startTime, endTime, term||'Term 2', year||2025]
+    );
+    return created(res, rows[0], 'Timetable slot saved');
+  } catch (e) { return serverErr(res); }
+});
+
+// GET /api/academics/terms
+router.get('/terms', isStaff, async (req, res) => {
+  const { rows } = await query('SELECT * FROM terms WHERE school_id=$1 ORDER BY year DESC, term_no', [req.schoolId]);
+  return ok(res, rows);
+});
+
+// PATCH /api/academics/terms/:id/set-current
+router.patch('/terms/:id/set-current', isAdmin, async (req, res) => {
+  await query('UPDATE terms SET is_current=FALSE WHERE school_id=$1', [req.schoolId]);
+  const { rows } = await query('UPDATE terms SET is_current=TRUE WHERE id=$1 AND school_id=$2 RETURNING *', [req.params.id, req.schoolId]);
+  if (!rows.length) return notFound(res, 'Term not found');
+  return ok(res, rows[0], 'Current term updated');
+});
+
+// ════════════════════════════════════════════════════════════
+// ADMISSIONS
+// ════════════════════════════════════════════════════════════
+
+// GET /api/admissions
+router.get('/admissions', isStaff, async (req, res) => {
+  const { status } = req.query;
+  let where = ['school_id=$1'], params=[req.schoolId], i=2;
+  if (status) { where.push(`status=$${i}`); params.push(status); i++; }
+  const { rows } = await query(
+    `SELECT * FROM admissions WHERE ${where.join(' AND ')} ORDER BY applied_at DESC`,
+    params
+  );
+  return ok(res, rows);
+});
+
+// POST /api/admissions
+router.post('/admissions', isStaff, async (req, res) => {
+  const { firstName, lastName, dateOfBirth, gender, gradeApplying, previousSchool,
+          parentName, parentPhone, parentEmail, address } = req.body;
+  const missing = validateRequired(req.body, ['firstName','lastName','gradeApplying','parentName','parentPhone']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+  const { rows: cnt } = await query('SELECT COUNT(*) FROM admissions WHERE school_id=$1', [req.schoolId]);
+  const refNo = `APP/${new Date().getFullYear()}/${String(parseInt(cnt[0].count)+1).padStart(3,'0')}`;
+  const { rows } = await query(
+    `INSERT INTO admissions (id, school_id, ref_no, first_name, last_name, date_of_birth, gender,
+      grade_applying, previous_school, parent_name, parent_phone, parent_email, address)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+    [uuidv4(), req.schoolId, refNo, firstName, lastName, dateOfBirth||null, gender||null,
+     gradeApplying, previousSchool||null, parentName, parentPhone, parentEmail||null, address||null]
+  );
+  return created(res, rows[0], `Application ${refNo} submitted successfully`);
+});
+
+// PATCH /api/admissions/:id/review
+router.patch('/admissions/:id/review', isAdminOrPrin, async (req, res) => {
+  const { status, notes } = req.body;
+  if (!['approved','rejected','waitlisted'].includes(status)) return err(res, 'Invalid status');
+  const { rows } = await query(
+    `UPDATE admissions SET status=$1, notes=$2, reviewed_by=$3, reviewed_at=NOW()
+     WHERE id=$4 AND school_id=$5 RETURNING *`,
+    [status, notes||null, req.user.id, req.params.id, req.schoolId]
+  );
+  if (!rows.length) return notFound(res, 'Application not found');
+  await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:`ADMISSION_${status.toUpperCase()}`, resource:'admissions', resourceId: req.params.id, req });
+  return ok(res, rows[0], `Application ${status}`);
+});
+
+// ════════════════════════════════════════════════════════════
+// INVENTORY
+// ════════════════════════════════════════════════════════════
+
+// GET /api/inventory/assets
+router.get('/inventory/assets', isStaff, async (req, res) => {
+  const { category } = req.query;
+  let where = ['school_id=$1'], params=[req.schoolId], i=2;
+  if (category) { where.push(`category=$${i}`); params.push(category); i++; }
+  const { rows } = await query(`SELECT * FROM assets WHERE ${where.join(' AND ')} ORDER BY category, name`, params);
+  return ok(res, rows);
+});
+
+// POST /api/inventory/assets
+router.post('/inventory/assets', isAdmin, async (req, res) => {
+  const { name, category, quantity, condition, location, unitValue, serialNo, purchaseDate } = req.body;
+  const missing = validateRequired(req.body, ['name','category']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+  const { rows: cnt } = await query('SELECT COUNT(*) FROM assets WHERE school_id=$1', [req.schoolId]);
+  const assetId = `AST/${new Date().getFullYear()}/${String(parseInt(cnt[0].count)+1).padStart(3,'0')}`;
+  const { rows } = await query(
+    `INSERT INTO assets (id, school_id, asset_id, name, category, quantity, condition, location, unit_value, serial_no, purchase_date)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+    [uuidv4(), req.schoolId, assetId, name, category, quantity||1,
+     condition||'Good', location||null, unitValue||0, serialNo||null, purchaseDate||null]
+  );
+  return created(res, rows[0], 'Asset added');
+});
+
+// GET /api/inventory/stock
+router.get('/inventory/stock', isStaff, async (req, res) => {
+  const { rows } = await query(
+    'SELECT * FROM inventory_stock WHERE school_id=$1 ORDER BY category, name', [req.schoolId]
+  );
+  return ok(res, rows);
+});
+
+// POST /api/inventory/stock
+router.post('/inventory/stock', isAdmin, async (req, res) => {
+  const { name, category, quantity, minLevel, unit, unitCost, supplier } = req.body;
+  if (!name) return err(res, 'Item name required');
+  const { rows } = await query(
+    `INSERT INTO inventory_stock (id, school_id, name, category, quantity, min_level, unit, unit_cost, supplier)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+    [uuidv4(), req.schoolId, name, category||'General', quantity||0, minLevel||10, unit||'pieces', unitCost||0, supplier||null]
+  );
+  return created(res, rows[0], 'Stock item added');
+});
+
+// PATCH /api/inventory/stock/:id/adjust
+router.patch('/inventory/stock/:id/adjust', isStaff, async (req, res) => {
+  const { type, quantity, reason } = req.body; // type: 'in'|'out'|'adjustment'
+  if (!type || !quantity) return err(res, 'type and quantity required');
+  const { rows: curr } = await query('SELECT * FROM inventory_stock WHERE id=$1 AND school_id=$2', [req.params.id, req.schoolId]);
+  if (!curr.length) return notFound(res, 'Stock item not found');
+  const item = curr[0];
+  let newQty = parseFloat(item.quantity);
+  if (type === 'in') newQty += parseFloat(quantity);
+  else if (type === 'out') { newQty -= parseFloat(quantity); if (newQty < 0) return err(res, 'Cannot reduce below zero'); }
+  else newQty = parseFloat(quantity); // adjustment
+  await query('UPDATE inventory_stock SET quantity=$1, last_updated=NOW() WHERE id=$2', [newQty, req.params.id]);
+  await query(
+    `INSERT INTO stock_movements (id, school_id, stock_id, type, quantity, reason, moved_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+    [uuidv4(), req.schoolId, req.params.id, type, quantity, reason||null, req.user.id]
+  );
+===== src/routes/ai.js =====
+'use strict';
+const express = require('express');
+const axios   = require('axios');
+const router  = express.Router();
+const { authenticate, isTeacher } = require('../middleware/auth');
+const { ok, err, serverErr, auditLog } = require('../utils/helpers');
+const logger  = require('../utils/logger');
+
+router.use(authenticate, isTeacher);
+
+const AI_MODEL   = process.env.AI_MODEL   || 'claude-sonnet-4-20250514';
+const API_KEY    = process.env.ANTHROPIC_API_KEY;
+
+async function callClaude(systemPrompt, userPrompt) {
+  if (!API_KEY || API_KEY === 'your_anthropic_api_key') {
+    throw new Error('ANTHROPIC_API_KEY not configured in .env');
+  }
+  const res = await axios.post(
+    'https://api.anthropic.com/v1/messages',
+    {
+      model: AI_MODEL, max_tokens: 2048,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userPrompt }],
+    },
+    {
+      headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' },
+      timeout: 60000,
+    }
+  );
+  return res.data.content?.[0]?.text || '';
+}
+
+// ── POST /api/ai/exam ─────────────────────────────────────────
+router.post('/exam', async (req, res) => {
+  const { subject, grade, questionCount, questionType, topics, instructions } = req.body;
+  if (!subject || !grade) return err(res, 'subject and grade are required');
+  try {
+    const system = `You are a highly experienced Kenyan school teacher and curriculum specialist with deep knowledge of the CBC (Competency Based Curriculum) and KNEC examination guidelines. You write clear, educationally sound, and age-appropriate examination papers.`;
+    const prompt = `Write a complete examination paper for:
+Subject: ${subject}
+Grade/Form: ${grade}
+Number of Questions: ${questionCount || 20}
+Question Types: ${questionType || 'Mixed (MCQ + Structured)'}
+${topics ? `Topics: ${topics}` : ''}
+${instructions ? `Additional Instructions: ${instructions}` : ''}
+
+Format the paper professionally with:
+1. School name header, subject, class, duration, date, and instructions section
+2. Clearly numbered questions with mark allocations in brackets
+3. Mix of difficulty (easy/medium/hard)
+4. Follow Kenya CBC/KCSE format appropriate for the grade level
+5. Total marks clearly shown
+
+Do not include an answer key — this is the student copy.`;
+
+    const result = await callClaude(system, prompt);
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'AI_GENERATE_EXAM', resource:'ai', details: { subject, grade }, req });
+    return ok(res, { content: result });
+  } catch (e) {
+    logger.error('AI exam error:', e.message);
+    if (e.message.includes('not configured')) return err(res, e.message, 503);
+    return serverErr(res, 'AI generation failed');
+  }
+});
+
+// ── POST /api/ai/lesson-plan ──────────────────────────────────
+router.post('/lesson-plan', async (req, res) => {
+  const { subject, grade, topic, duration, objectives } = req.body;
+  if (!subject || !topic) return err(res, 'subject and topic are required');
+  try {
+    const system = `You are an expert Kenyan teacher and CBC curriculum specialist. You write detailed, learner-centered lesson plans following the Kenya Institute of Curriculum Development (KICD) format.`;
+    const prompt = `Create a detailed CBC lesson plan:
+Subject: ${subject}
+Grade/Class: ${grade || 'Grade 8'}
+Topic: ${topic}
+Duration: ${duration || 40} minutes
+${objectives ? `Key Learning Outcomes: ${objectives}` : ''}
+
+Include ALL sections:
+1. Lesson Information (subject, grade, topic, duration, date)
+2. Core Competencies & Values addressed
+3. Learning Outcomes (3 specific, measurable outcomes)
+4. Key Vocabulary
+5. Materials & Resources needed
+6. Lesson Procedure:
+   - Introduction / Warm-up (5 mins)
+   - Main Learning Activities (step by step with timing)
+   - Group/Pair Collaborative Activity
+   - Individual Practice
+   - Assessment activity
+   - Closure / Summary
+7. Homework / Extended Learning
+8. Differentiation strategies (for advanced and struggling learners)
+9. Formative Assessment notes`;
+
+    const result = await callClaude(system, prompt);
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'AI_LESSON_PLAN', resource:'ai', details: { subject, topic }, req });
+    return ok(res, { content: result });
+  } catch (e) {
+    logger.error('AI lesson plan error:', e.message);
+    if (e.message.includes('not configured')) return err(res, e.message, 503);
+    return serverErr(res, 'AI generation failed');
+  }
+});
+
+// ── POST /api/ai/report-comment ───────────────────────────────
+router.post('/report-comment', async (req, res) => {
+  const { studentName, performanceLevel, strengths, weaknesses, gender } = req.body;
+  if (!studentName) return err(res, 'studentName is required');
+  try {
+    const system = `You are a professional Kenyan school teacher writing report card comments. Your comments are professional, positive, constructive, specific, and follow CBC rubric levels.`;
+    const prompt = `Write a professional CBC report card comment for:
+Student Name: ${studentName}
+Gender: ${gender || 'the student'}
+Performance Level: ${performanceLevel || 'Meets Expectation (ME — Level 3)'}
+${strengths ? `Observed Strengths: ${strengths}` : ''}
+${weaknesses ? `Areas for Improvement: ${weaknesses}` : ''}
+
+Requirements:
+- Exactly 2–3 sentences
+- Professional, warm, encouraging tone
+- Reference specific competencies or behaviors
+- Give one actionable improvement suggestion
+- End with genuine encouragement for next term
+- Do NOT use generic phrases like "good student" or "works hard"
+- Appropriate for a Kenyan CBC school report card
+- Do NOT include the student's name more than once`;
+
+    const result = await callClaude(system, prompt);
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'AI_REPORT_COMMENT', resource:'ai', req });
+    return ok(res, { content: result });
+  } catch (e) {
+    logger.error('AI comment error:', e.message);
+    if (e.message.includes('not configured')) return err(res, e.message, 503);
+    return serverErr(res, 'AI generation failed');
+  }
+});
+
+// ── POST /api/ai/marking-scheme ───────────────────────────────
+router.post('/marking-scheme', async (req, res) => {
+  const { subjectGrade, questions } = req.body;
+  if (!questions) return err(res, 'questions are required');
+  try {
+    const system = `You are a senior Kenyan examiner with deep knowledge of KNEC marking guidelines and CBC assessment rubrics.`;
+    const prompt = `Create a comprehensive marking scheme for the following exam:
+${subjectGrade ? `Subject/Grade: ${subjectGrade}` : ''}
+
+Questions:
+${questions}
+
+For each question provide:
+1. Full model answer(s) with all acceptable alternatives
+2. Mark allocation breakdown (e.g., 1 mark per correct step)
+3. Common mistakes to watch out for
+4. Marking notes for the examiner
+
+Follow KNEC marking conventions. Be precise and unambiguous. Total marks must match the exam.`;
+
+    const result = await callClaude(system, prompt);
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'AI_MARKING_SCHEME', resource:'ai', req });
+    return ok(res, { content: result });
+  } catch (e) {
+    logger.error('AI marking scheme error:', e.message);
+    if (e.message.includes('not configured')) return err(res, e.message, 503);
+    return serverErr(res, 'AI generation failed');
+  }
+});
+
+module.exports = router;
+===== src/routes/assessments.js =====
+'use strict';
+const express = require('express');
+const { v4: uuidv4 } = require('uuid');
+const router  = express.Router();
+const { query, transaction } = require('../db/pool');
+const { authenticate, isTeacher, isStaff } = require('../middleware/auth');
+const { ok, created, err, notFound, serverErr, auditLog, validateRequired } = require('../utils/helpers');
+
+router.use(authenticate);
+
+// ── POST /api/assessments — create assessment session ─────────
+router.post('/', isTeacher, async (req, res) => {
+  const { classId, subjectId, term, year, type, title } = req.body;
+  const missing = validateRequired(req.body, ['classId', 'subjectId', 'term', 'year']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+  try {
+    const { rows } = await query(
+      `INSERT INTO assessments (id, school_id, class_id, subject_id, teacher_id, term, year, type, title)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      [uuidv4(), req.schoolId, classId, subjectId, req.user.id, term, year, type||'CBC', title||null]
+    );
+    return created(res, rows[0]);
+  } catch (e) { return serverErr(res); }
+});
+
+// ── POST /api/assessments/:id/scores — save bulk scores ───────
+router.post('/:id/scores', isTeacher, async (req, res) => {
+  const { scores } = req.body; // [{ studentId, rubricLevel, score, remarks }]
+  if (!Array.isArray(scores)) return err(res, 'scores must be an array');
+  try {
+    await transaction(async (client) => {
+      for (const s of scores) {
+        const grade = s.rubricLevel === 4 ? 'EE' : s.rubricLevel === 3 ? 'ME' : s.rubricLevel === 2 ? 'AE' : 'BE';
+        await client.query(
+          `INSERT INTO assessment_scores (id, assessment_id, student_id, school_id, rubric_level, score, grade, remarks, entered_by)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           ON CONFLICT (assessment_id, student_id)
+           DO UPDATE SET rubric_level=$5, score=$6, grade=$7, remarks=$8, entered_by=$9, updated_at=NOW()`,
+          [uuidv4(), req.params.id, s.studentId, req.schoolId, s.rubricLevel||null, s.score||null, grade, s.remarks||null, req.user.id]
+        );
+      }
+    });
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'SAVE_SCORES', resource:'assessments', resourceId: req.params.id, req });
+    return ok(res, { saved: scores.length }, 'Scores saved successfully');
+  } catch (e) { return serverErr(res); }
+});
+
+// ── GET /api/assessments/:id/scores — get scores for assessment
+router.get('/:id/scores', isStaff, async (req, res) => {
+  const { rows } = await query(
+    `SELECT sc.*, s.first_name, s.last_name, s.adm_no
+     FROM assessment_scores sc
+     JOIN students s ON s.id = sc.student_id
+     WHERE sc.assessment_id = $1 AND sc.school_id = $2
+     ORDER BY s.last_name, s.first_name`,
+    [req.params.id, req.schoolId]
+  );
+  return ok(res, rows);
+});
+
+// ── GET /api/assessments/class/:classId — class report ────────
+router.get('/class/:classId', isStaff, async (req, res) => {
+  const { term, year } = req.query;
+  const { rows } = await query(
+    `SELECT s.id, s.first_name, s.last_name, s.adm_no,
+            json_object_agg(sub.code, sc.rubric_level) FILTER (WHERE sub.code IS NOT NULL) as scores,
+            ROUND(AVG(sc.rubric_level), 2) as average,
+            CASE WHEN AVG(sc.rubric_level) >= 3.5 THEN 'EE'
+                 WHEN AVG(sc.rubric_level) >= 2.5 THEN 'ME'
+                 WHEN AVG(sc.rubric_level) >= 1.5 THEN 'AE'
+                 ELSE 'BE' END as overall_grade
+     FROM students s
+     LEFT JOIN assessment_scores sc ON sc.student_id = s.id AND sc.school_id = $1
+     LEFT JOIN assessments a ON a.id = sc.assessment_id AND a.term = $3 AND a.year = $4
+     LEFT JOIN subjects sub ON sub.id = a.subject_id
+     WHERE s.class_id = $2 AND s.school_id = $1 AND s.status = 'active'
+     GROUP BY s.id, s.first_name, s.last_name, s.adm_no
+     ORDER BY average DESC NULLS LAST`,
+    [req.schoolId, req.params.classId, term||'Term 2', year||2025]
+  );
+  return ok(res, rows);
+});
+
+// ── GET /api/assessments/top-students — leaderboard ──────────
+router.get('/top-students', isStaff, async (req, res) => {
+  const { rows } = await query(
+    `SELECT s.id, s.first_name, s.last_name, s.adm_no,
+            c.name as class_name, c.stream,
+            ROUND(AVG(sc.rubric_level), 2) as average,
+            COUNT(sc.id) as assessments_taken
+     FROM students s
+     JOIN assessment_scores sc ON sc.student_id = s.id AND sc.school_id = $1
+     LEFT JOIN classes c ON c.id = s.class_id
+     WHERE s.school_id = $1 AND s.status = 'active'
+     GROUP BY s.id, s.first_name, s.last_name, s.adm_no, c.name, c.stream
+     HAVING COUNT(sc.id) >= 1
+     ORDER BY average DESC LIMIT 20`,
+    [req.schoolId]
+  );
+  return ok(res, rows);
+});
+
+module.exports = router;
+===== src/routes/attendance.js =====
+'use strict';
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  SCHOOL OS KENYA — Attendance Routes                         ║
+// ╚══════════════════════════════════════════════════════════════╝
+const express = require('express');
+const { v4: uuidv4 } = require('uuid');
+const { query, transaction } = require('../db/pool');
+const { authenticate, isStaff, isTeacher, isAdmin } = require('../middleware/auth');
+const { ok, err, notFound, serverErr, paginate, getPagination, auditLog, validateRequired } = require('../utils/helpers');
+const logger = require('../utils/logger');
+
+const router = express.Router();
+router.use(authenticate);
+
+// ── POST /api/attendance/bulk — mark entire class ─────────────
+router.post('/bulk', isTeacher, async (req, res) => {
+  const { classId, date, session, records } = req.body;
+  // records: [{ studentId, status, reason }]
+  const missing = validateRequired(req.body, ['classId', 'date', 'session', 'records']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+  if (!Array.isArray(records) || !records.length) return err(res, 'records must be a non-empty array');
+
+  try {
+    await transaction(async (client) => {
+      for (const r of records) {
+        await client.query(
+          `INSERT INTO attendance (id, school_id, student_id, class_id, date, session, status, reason, marked_by)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           ON CONFLICT (student_id, date, session)
+           DO UPDATE SET status = EXCLUDED.status, reason = EXCLUDED.reason, marked_by = EXCLUDED.marked_by`,
+          [uuidv4(), req.schoolId, r.studentId, classId, date, session,
+           r.status || 'present', r.reason || null, req.user.id]
+        );
+      }
+
+      // Update attendance log summary
+      const present = records.filter(r => r.status === 'present').length;
+      const absent  = records.filter(r => r.status === 'absent').length;
+      const late    = records.filter(r => r.status === 'late').length;
+      const excused = records.filter(r => r.status === 'excused').length;
+      await client.query(
+        `INSERT INTO attendance_logs (id, school_id, class_id, date, session, total, present, absent, late, excused, marked_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+         ON CONFLICT (class_id, date, session)
+         DO UPDATE SET present=$7, absent=$8, late=$9, excused=$10, marked_by=$11`,
+        [uuidv4(), req.schoolId, classId, date, session,
+         records.length, present, absent, late, excused, req.user.id]
+      );
+    });
+
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'MARK_ATTENDANCE', resource:'attendance', details: { classId, date, session, count: records.length }, req });
+    return ok(res, { marked: records.length }, `Attendance saved for ${records.length} students`);
+  } catch (e) {
+    logger.error('attendance bulk error:', e.message);
+    return serverErr(res, 'Failed to save attendance');
+  }
+});
+
+// ── GET /api/attendance — get for a class on a date ───────────
+router.get('/', isStaff, async (req, res) => {
+  const { classId, date, session } = req.query;
+  if (!classId || !date) return err(res, 'classId and date required');
+  const { rows } = await query(
+    `SELECT a.student_id, a.status, a.reason,
+            s.first_name, s.last_name, s.adm_no
+     FROM students s
+     LEFT JOIN attendance a ON a.student_id = s.id AND a.date = $3 AND a.session = $4
+     WHERE s.class_id = $1 AND s.school_id = $2 AND s.status = 'active'
+     ORDER BY s.last_name, s.first_name`,
+    [classId, req.schoolId, date, session || 'morning']
+  );
+  return ok(res, rows);
+});
+
+// ── GET /api/attendance/summary — school-wide for dashboard ───
+router.get('/summary', isStaff, async (req, res) => {
+  const date = req.query.date || new Date().toISOString().split('T')[0];
+  const { rows } = await query(
+    `SELECT
+      COUNT(s.id) as total_students,
+      COUNT(a.id) FILTER (WHERE a.status = 'present') as present,
+      COUNT(a.id) FILTER (WHERE a.status = 'absent')  as absent,
+      COUNT(a.id) FILTER (WHERE a.status = 'late')    as late,
+      ROUND(COUNT(a.id) FILTER (WHERE a.status = 'present')::numeric / NULLIF(COUNT(s.id),0) * 100, 1) as rate
+     FROM students s
+     LEFT JOIN attendance a ON a.student_id = s.id AND a.date = $2 AND a.session = 'morning'
+     WHERE s.school_id = $1 AND s.status = 'active'`,
+    [req.schoolId, date]
+  );
+  return ok(res, rows[0]);
+});
+
+// ── GET /api/attendance/monthly — monthly by class ────────────
+router.get('/monthly', isStaff, async (req, res) => {
+  const { month, year } = req.query;
+  const { rows } = await query(
+    `SELECT c.name || ' ' || c.stream as class_name,
+            COUNT(a.id) FILTER (WHERE a.status = 'present') as present,
+            COUNT(a.id) FILTER (WHERE a.status = 'absent')  as absent,
+            COUNT(a.id) as total,
+            ROUND(COUNT(a.id) FILTER (WHERE a.status='present')::numeric / NULLIF(COUNT(a.id),0)*100,1) as rate
+     FROM classes c
+     LEFT JOIN attendance a ON a.class_id = c.id
+       AND EXTRACT(MONTH FROM a.date) = $2
+       AND EXTRACT(YEAR  FROM a.date) = $3
+     WHERE c.school_id = $1
+     GROUP BY c.id, c.name, c.stream ORDER BY c.name`,
+    [req.schoolId, month || new Date().getMonth()+1, year || new Date().getFullYear()]
+  );
+  return ok(res, rows);
+});
+
+module.exports = router;
+===== src/routes/auth.js =====
+'use strict';
+const express  = require('express');
+const bcrypt   = require('bcryptjs');
+const { v4: uuidv4 } = require('uuid');
+const router   = express.Router();
+const { query, transaction } = require('../db/pool');
+const { signAccessToken, signRefreshToken, verifyRefreshToken, hashToken, getRefreshExpiry } = require('../utils/jwt');
+const { ok, err, unauthorized, serverErr, auditLog, validateRequired } = require('../utils/helpers');
+const { authenticate, rateLimit } = require('../middleware/auth');
+const logger   = require('../utils/logger');
+
+const authRateLimit = rateLimit(parseInt(process.env.AUTH_RATE_LIMIT_MAX) || 10);
+
+// ── POST /api/auth/login ──────────────────────────────────────
+router.post('/login', authRateLimit, async (req, res) => {
+  const { email, password } = req.body;
+  const missing = validateRequired(req.body, ['email', 'password']);
+  if (missing) return err(res, `Missing required fields: ${missing.join(', ')}`);
+
+  try {
+    const { rows } = await query(
+      'SELECT id, school_id, name, email, password_hash, role, is_active, must_change_pw, login_attempts, locked_until FROM users WHERE email = $1',
+      [email.toLowerCase().trim()]
+    );
+
+    if (!rows.length) {
+      // Timing-safe: still do hash compare to prevent timing attacks
+      await bcrypt.compare(password, '$2a$12$invalidhashtopreventtimingattack00000000000');
+      return unauthorized(res, 'Invalid email or password');
+    }
+
+    const user = rows[0];
+
+    // Check account lockout
+    if (user.locked_until && new Date(user.locked_until) > new Date()) {
+      const minutes = Math.ceil((new Date(user.locked_until) - new Date()) / 60000);
+      return err(res, `Account locked. Try again in ${minutes} minute(s)`, 423);
+    }
+
+    if (!user.is_active) return unauthorized(res, 'Account is deactivated. Contact school admin.');
+
+    const valid = await bcrypt.compare(password, user.password_hash);
+
+    if (!valid) {
+      const attempts = user.login_attempts + 1;
+      const lockUntil = attempts >= 5 ? new Date(Date.now() + 15 * 60000).toISOString() : null;
+      await query(
+        'UPDATE users SET login_attempts = $1, locked_until = $2 WHERE id = $3',
+        [attempts, lockUntil, user.id]
+      );
+      if (lockUntil) return err(res, 'Too many failed attempts. Account locked for 15 minutes.', 423);
+      return unauthorized(res, `Invalid email or password. ${5 - attempts} attempt(s) remaining.`);
+    }
+
+    // Success — reset attempts, update last_login
+    await query(
+      'UPDATE users SET login_attempts = 0, locked_until = NULL, last_login = NOW() WHERE id = $1',
+      [user.id]
+    );
+
+    // Fetch school info
+    const { rows: schoolRows } = await query(
+      'SELECT id, name, code, plan, plan_expiry, logo_url, curriculum FROM schools WHERE id = $1',
+      [user.school_id]
+    );
+    const school = schoolRows[0];
+
+    // Generate tokens
+    const tokenPayload = { userId: user.id, schoolId: user.school_id, role: user.role };
+    const accessToken   = signAccessToken(tokenPayload);
+    const refreshToken  = signRefreshToken(tokenPayload);
+    const tokenHash     = hashToken(refreshToken);
+    const expiresAt     = getRefreshExpiry();
+
+    await query(
+      'INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at, ip_address, user_agent) VALUES ($1,$2,$3,$4,$5,$6)',
+      [uuidv4(), user.id, tokenHash, expiresAt, req.ip, req.headers['user-agent']]
+    );
+
+    await auditLog({ schoolId: user.school_id, userId: user.id, action: 'LOGIN', resource: 'auth', req });
+
+    logger.info(`Login: ${user.email} [${user.role}] from ${req.ip}`);
+
+    return ok(res, {
+      accessToken,
+      refreshToken,
+      user: { id: user.id, name: user.name, email: user.email, role: user.role, mustChangePw: user.must_change_pw },
+      school,
+    }, 'Login successful');
+
+  } catch (e) {
+    logger.error('Login error:', e.message);
+    return serverErr(res, 'Login failed');
+  }
+});
+
+// ── POST /api/auth/refresh ────────────────────────────────────
+router.post('/refresh', async (req, res) => {
+  const { refreshToken } = req.body;
+  if (!refreshToken) return unauthorized(res, 'Refresh token required');
+  try {
+    const payload   = verifyRefreshToken(refreshToken);
+    const tokenHash = hashToken(refreshToken);
+    const { rows }  = await query(
+      'SELECT id, user_id, expires_at, revoked FROM refresh_tokens WHERE token_hash = $1',
+      [tokenHash]
+    );
+    if (!rows.length || rows[0].revoked || new Date(rows[0].expires_at) < new Date()) {
+      return unauthorized(res, 'Invalid or expired refresh token');
+    }
+    const { rows: userRows } = await query(
+      'SELECT id, school_id, role, is_active FROM users WHERE id = $1', [payload.userId]
+    );
+    if (!userRows.length || !userRows[0].is_active) return unauthorized(res, 'User not found');
+    const user = userRows[0];
+    const newAccess = signAccessToken({ userId: user.id, schoolId: user.school_id, role: user.role });
+    return ok(res, { accessToken: newAccess }, 'Token refreshed');
+  } catch (e) {
+    return unauthorized(res, 'Invalid refresh token');
+  }
+});
+
+// ── POST /api/auth/logout ─────────────────────────────────────
+router.post('/logout', authenticate, async (req, res) => {
+  const { refreshToken } = req.body;
+  if (refreshToken) {
+    const hash = hashToken(refreshToken);
+    await query('UPDATE refresh_tokens SET revoked = TRUE WHERE token_hash = $1', [hash]);
+  }
+  await auditLog({ schoolId: req.schoolId, userId: req.user.id, action: 'LOGOUT', resource: 'auth', req });
+  return ok(res, {}, 'Logged out successfully');
+});
+
+// ── POST /api/auth/change-password ────────────────────────────
+router.post('/change-password', authenticate, async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  if (!currentPassword || !newPassword) return err(res, 'Both current and new password are required');
+  if (newPassword.length < 8) return err(res, 'New password must be at least 8 characters');
+  try {
+    const { rows } = await query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
+    const valid = await bcrypt.compare(currentPassword, rows[0].password_hash);
+    if (!valid) return err(res, 'Current password is incorrect', 400);
+    const hash = await bcrypt.hash(newPassword, parseInt(process.env.BCRYPT_ROUNDS) || 12);
+    await query('UPDATE users SET password_hash = $1, must_change_pw = FALSE WHERE id = $2', [hash, req.user.id]);
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action: 'CHANGE_PASSWORD', resource: 'auth', req });
+    return ok(res, {}, 'Password changed successfully');
+  } catch (e) {
+    return serverErr(res, 'Password change failed');
+  }
+});
+
+// ── GET /api/auth/me ──────────────────────────────────────────
+router.get('/me', authenticate, async (req, res) => {
+  const { rows } = await query(
+    `SELECT u.id, u.name, u.email, u.role, u.phone, u.avatar_url, u.last_login,
+            s.id as school_id, s.name as school_name, s.logo_url, s.plan, s.curriculum
+     FROM users u JOIN schools s ON s.id = u.school_id WHERE u.id = $1`,
+    [req.user.id]
+  );
+  return ok(res, rows[0]);
+});
+
+module.exports = router;
+===== src/routes/communication.js =====
+'use strict';
+const express = require('express');
+const { v4: uuidv4 } = require('uuid');
+const axios   = require('axios');
+const router  = express.Router();
+const { query } = require('../db/pool');
+const { authenticate, isStaff, isAdmin } = require('../middleware/auth');
+const { ok, created, err, serverErr, auditLog, validateRequired, normalizePhone } = require('../utils/helpers');
+const logger = require('../utils/logger');
+
+router.use(authenticate);
+
+// ── Resolve recipient group → phone list ──────────────────────
+async function resolveRecipients(group, schoolId) {
+  const queries = {
+    'All Parents':   `SELECT DISTINCT g.phone FROM guardians g JOIN students s ON s.id=g.student_id WHERE s.school_id=$1 AND s.status='active' AND g.is_primary=TRUE`,
+    'All Teachers':  `SELECT phone FROM employees WHERE school_id=$1 AND role='Teacher' AND status='active' AND phone IS NOT NULL`,
+    'All Staff':     `SELECT phone FROM employees WHERE school_id=$1 AND status='active' AND phone IS NOT NULL`,
+    'Fee Defaulters':`SELECT DISTINCT g.phone FROM guardians g JOIN students s ON s.id=g.student_id JOIN invoices i ON i.student_id=s.id WHERE s.school_id=$1 AND i.status!='paid' AND g.is_primary=TRUE`,
+  };
+  const sql = queries[group] || queries['All Parents'];
+  const { rows } = await query(sql, [schoolId]);
+  return rows.map(r => normalizePhone(r.phone)).filter(Boolean);
+}
+
+// ── Africa's Talking SMS sender ───────────────────────────────
+async function sendSMS(phones, message) {
+  const apiKey   = process.env.AT_API_KEY;
+  const username = process.env.AT_USERNAME || 'sandbox';
+  const senderId = process.env.AT_SENDER_ID || 'SchoolOS';
+
+  if (!apiKey || apiKey === 'your_africastalking_key') {
+    // Simulation mode for dev
+    logger.info(`[SIM] SMS to ${phones.length} recipients: "${message.substring(0,50)}..."`);
+    return { sent: phones.length, failed: 0, simulated: true };
+  }
+
+  const baseUrl = username === 'sandbox'
+    ? 'https://api.sandbox.africastalking.com/version1/messaging'
+    : 'https://api.africastalking.com/version1/messaging';
+
+  try {
+    const resp = await axios.post(baseUrl,
+      new URLSearchParams({
+        username, to: phones.join(','), message,
+        from: senderId, bulkSMSMode: '1',
+      }).toString(),
+      { headers: { apiKey, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, timeout: 30000 }
+    );
+    const result = resp.data?.SMSMessageData?.Recipients || [];
+    const sent   = result.filter(r => r.status === 'Success').length;
+    return { sent, failed: result.length - sent };
+  } catch (e) {
+    logger.error('SMS send error:', e.message);
+    return { sent: 0, failed: phones.length, error: e.message };
+  }
+}
+
+// ── GET /api/communications — history ─────────────────────────
+router.get('/', isStaff, async (req, res) => {
+  const { rows } = await query(
+    `SELECT m.*, u.name as sent_by_name FROM messages m
+     LEFT JOIN users u ON u.id = m.sent_by
+     WHERE m.school_id = $1 ORDER BY m.created_at DESC LIMIT 50`,
+    [req.schoolId]
+  );
+  return ok(res, rows);
+});
+
+// ── POST /api/communications/send ─────────────────────────────
+router.post('/send', isStaff, async (req, res) => {
+  const { channel, recipientGroup, body, subject, scheduledAt } = req.body;
+  const missing = validateRequired(req.body, ['channel', 'recipientGroup', 'body']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+
+  try {
+    const phones = await resolveRecipients(recipientGroup, req.schoolId);
+    if (!phones.length) return err(res, 'No recipients found for this group');
+
+    let sendResult = { sent: 0, failed: 0 };
+
+    if (!scheduledAt) {
+      if (channel === 'sms') {
+        sendResult = await sendSMS(phones, body);
+      } else if (channel === 'whatsapp') {
+        logger.info(`[WhatsApp] ${phones.length} recipients — body: ${body.substring(0,50)}`);
+        sendResult = { sent: phones.length, failed: 0, simulated: true };
+      } else if (channel === 'email') {
+        logger.info(`[Email] ${phones.length} recipients — subject: ${subject}`);
+        sendResult = { sent: phones.length, failed: 0, simulated: true };
+      }
+    }
+
+    const { rows } = await query(
+      `INSERT INTO messages (id, school_id, sent_by, channel, recipient_group, subject, body,
+        total_count, sent_count, failed_count, status, scheduled_at, sent_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+      [uuidv4(), req.schoolId, req.user.id, channel, recipientGroup,
+       subject||null, body, phones.length,
+       scheduledAt ? 0 : sendResult.sent,
+       scheduledAt ? 0 : sendResult.failed,
+       scheduledAt ? 'scheduled' : 'sent',
+       scheduledAt||null, scheduledAt ? null : new Date().toISOString()]
+    );
+
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'SEND_MESSAGE', resource:'communications', details: { channel, recipientGroup, count: phones.length }, req });
+    logger.info(`Message sent: ${channel} to ${phones.length} ${recipientGroup}`);
+
+    return created(res, rows[0],
+      scheduledAt
+        ? `Message scheduled for ${scheduledAt}`
+        : `Message sent to ${sendResult.sent} of ${phones.length} recipients`
+    );
+  } catch (e) {
+    logger.error('send message error:', e.message);
+    return serverErr(res, 'Failed to send message');
+  }
+});
+
+// ── GET /api/communications/templates ─────────────────────────
+router.get('/templates', isStaff, async (req, res) => {
+  const templates = [
+    { id: 1, title: 'Fee Reminder', channel: 'sms', body: 'Dear Parent, this is a reminder that school fees for Term 2 are due by 30th June 2025. Balance: KSh [AMOUNT]. Paybill: 123456, Acc: [ADM_NO]. Thank you.' },
+    { id: 2, title: 'Exam Notice', channel: 'sms', body: 'Dear Parent, end of term exams begin [DATE]. Please ensure your child reports by 7:00 AM with all required stationery. Regards, [SCHOOL_NAME].' },
+    { id: 3, title: 'Event Notice', channel: 'sms', body: 'Dear Parent, we invite you to [EVENT_NAME] on [DATE] at [TIME] at [VENUE]. RSVP to the school office. Regards, [SCHOOL_NAME].' },
+    { id: 4, title: 'Low Attendance Alert', channel: 'sms', body: 'Dear Parent, [STUDENT_NAME] was absent on [DATE] without notice. Please contact the school office. Tel: [PHONE].' },
+    { id: 5, title: 'Report Card Ready', channel: 'sms', body: 'Dear Parent, [STUDENT_NAME]\'s Term 2 2025 report card is ready. Please collect it from the school on [DATE] between 8AM–4PM.' },
+    { id: 6, title: 'Staff Meeting', channel: 'email', subject: 'Staff Meeting Notice', body: 'Dear Staff, there will be a mandatory staff meeting on [DATE] at [TIME] in the boardroom. Agenda: [AGENDA]. Regards, School Management.' },
+  ];
+  return ok(res, templates);
+});
+
+// ── GET /api/communications/notifications ─────────────────────
+router.get('/notifications', authenticate, async (req, res) => {
+  const { rows } = await query(
+    `SELECT * FROM notifications WHERE school_id = $1 AND (user_id = $2 OR user_id IS NULL)
+     ORDER BY created_at DESC LIMIT 30`,
+    [req.schoolId, req.user.id]
+  );
+  return ok(res, rows);
+});
+
+// ── PATCH /api/communications/notifications/:id/read ──────────
+router.patch('/notifications/:id/read', authenticate, async (req, res) => {
+  await query(
+    'UPDATE notifications SET is_read = TRUE WHERE id = $1 AND school_id = $2',
+    [req.params.id, req.schoolId]
+  );
+  return ok(res, {}, 'Notification marked as read');
+});
+
+module.exports = router;
+===== src/routes/fees.js =====
+'use strict';
+const express = require('express');
+const { v4: uuidv4 } = require('uuid');
+const axios   = require('axios');
+const router  = express.Router();
+const { query, transaction } = require('../db/pool');
+const { authenticate, isStaff, isAccountant, isAdmin } = require('../middleware/auth');
+const { ok, created, err, notFound, serverErr, paginate, getPagination, auditLog, validateRequired, normalizePhone, generateReceiptNo } = require('../utils/helpers');
+const logger  = require('../utils/logger');
+
+router.use(authenticate);
+
+// ── GET /api/fees/structures ──────────────────────────────────
+router.get('/structures', isStaff, async (req, res) => {
+  const { rows } = await query(
+    'SELECT * FROM fee_structures WHERE school_id = $1 AND is_active = TRUE ORDER BY level, item',
+    [req.schoolId]
+  );
+  return ok(res, rows);
+});
+
+// ── POST /api/fees/structures ─────────────────────────────────
+router.post('/structures', isAdmin, async (req, res) => {
+  const { item, level, term1, term2, term3 } = req.body;
+  const missing = validateRequired(req.body, ['item', 'level', 'term1']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+  try {
+    const { rows } = await query(
+      'INSERT INTO fee_structures (id, school_id, item, level, term_1, term_2, term_3) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',
+      [uuidv4(), req.schoolId, item, level, term1||0, term2||0, term3||0]
+    );
+    return created(res, rows[0], 'Fee structure created');
+  } catch (e) { return serverErr(res); }
+});
+
+// ── GET /api/fees/invoices — list with balances ───────────────
+router.get('/invoices', isStaff, async (req, res) => {
+  const { page, limit, offset } = getPagination(req);
+  const { search, status, classId, term, year } = req.query;
+
+  let where = ['i.school_id = $1'];
+  const params = [req.schoolId];
+  let idx = 2;
+
+  if (search) {
+    where.push(`(s.first_name ILIKE $${idx} OR s.last_name ILIKE $${idx} OR s.adm_no ILIKE $${idx})`);
+    params.push(`%${search}%`); idx++;
+  }
+  if (status)  { where.push(`i.status = $${idx}`);   params.push(status); idx++; }
+  if (classId) { where.push(`s.class_id = $${idx}`); params.push(classId); idx++; }
+  if (term)    { where.push(`i.term = $${idx}`);      params.push(term); idx++; }
+  if (year)    { where.push(`i.year = $${idx}`);      params.push(year); idx++; }
+
+  const whereStr = where.join(' AND ');
+
+  const count = await query(`SELECT COUNT(*) FROM invoices i JOIN students s ON s.id = i.student_id WHERE ${whereStr}`, params);
+  const { rows } = await query(
+    `SELECT i.id, i.term, i.year, i.total_amount, i.amount_paid, i.balance, i.status, i.due_date,
+            s.id as student_id, s.adm_no, s.first_name, s.last_name,
+            c.name as class_name, c.stream
+     FROM invoices i
+     JOIN students s ON s.id = i.student_id
+     LEFT JOIN classes c ON c.id = s.class_id
+     WHERE ${whereStr}
+     ORDER BY i.status DESC, i.balance DESC
+     LIMIT $${idx} OFFSET $${idx+1}`,
+    [...params, limit, offset]
+  );
+  return paginate(res, rows, parseInt(count.rows[0].count), page, limit);
+});
+
+// ── GET /api/fees/summary — dashboard stats ───────────────────
+router.get('/summary', isStaff, async (req, res) => {
+  const { rows } = await query(
+    `SELECT
+      SUM(total_amount) as total_billed,
+      SUM(amount_paid)  as total_collected,
+      SUM(balance)      as total_outstanding,
+      COUNT(*) FILTER (WHERE status = 'paid')    as fully_paid,
+      COUNT(*) FILTER (WHERE status = 'partial') as partial,
+      COUNT(*) FILTER (WHERE status = 'unpaid')  as unpaid,
+      ROUND(SUM(amount_paid) / NULLIF(SUM(total_amount),0) * 100, 1) as collection_rate
+     FROM invoices WHERE school_id = $1 AND term = 'Term 2' AND year = 2025`,
+    [req.schoolId]
+  );
+  return ok(res, rows[0]);
+});
+
+// ── POST /api/fees/payments — record a payment ────────────────
+router.post('/payments', isAccountant, async (req, res) => {
+  const { studentId, amount, method, reference, phoneNumber, paymentDate, notes } = req.body;
+  const missing = validateRequired(req.body, ['studentId', 'amount', 'method']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+  if (isNaN(amount) || amount <= 0) return err(res, 'Amount must be a positive number');
+
+  try {
+    const result = await transaction(async (client) => {
+      // Get student
+      const { rows: stud } = await client.query(
+        'SELECT id FROM students WHERE id = $1 AND school_id = $2', [studentId, req.schoolId]
+      );
+      if (!stud.length) throw new Error('STUDENT_NOT_FOUND');
+
+      // Get current invoice
+      const { rows: inv } = await client.query(
+        "SELECT id, total_amount, amount_paid, balance FROM invoices WHERE student_id = $1 AND term = 'Term 2' AND year = 2025",
+        [studentId]
+      );
+      if (!inv.length) throw new Error('NO_INVOICE');
+
+      const invoice = inv[0];
+      if (parseFloat(amount) > parseFloat(invoice.balance) + 0.01) {
+        throw new Error(`Payment amount (${amount}) exceeds balance (${invoice.balance})`);
+      }
+
+      // Generate receipt number
+      const { rows: cnt } = await client.query('SELECT COUNT(*) FROM payments WHERE school_id = $1', [req.schoolId]);
+      const receiptNo = `RCP/${new Date().getFullYear()}/${String(parseInt(cnt[0].count)+1).padStart(5,'0')}`;
+
+      // Insert payment
+      const pid = uuidv4();
+      await client.query(
+        `INSERT INTO payments (id, school_id, student_id, invoice_id, amount, method, reference,
+          phone_number, payment_date, received_by, notes, receipt_no)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+        [pid, req.schoolId, studentId, invoice.id, amount, method, reference||null,
+         phoneNumber ? normalizePhone(phoneNumber) : null,
+         paymentDate || new Date().toISOString().split('T')[0],
+         req.user.id, notes||null, receiptNo]
+      );
+
+      // Update invoice
+      const newPaid = parseFloat(invoice.amount_paid) + parseFloat(amount);
+      await client.query(
+        'UPDATE invoices SET amount_paid = $1, updated_at = NOW() WHERE id = $2',
+        [newPaid, invoice.id]
+      );
+
+      return { paymentId: pid, receiptNo, newPaid };
+    });
+
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'RECORD_PAYMENT', resource:'payments', resourceId: result.paymentId, details: { amount, method }, req });
+    logger.info(`Payment recorded: KSh ${amount} for student ${studentId} — ${result.receiptNo}`);
+
+    return created(res, result, `Payment of KSh ${amount} recorded. Receipt: ${result.receiptNo}`);
+  } catch (e) {
+    if (e.message === 'STUDENT_NOT_FOUND') return notFound(res, 'Student not found');
+    if (e.message === 'NO_INVOICE') return err(res, 'No invoice found for this student for the current term');
+    if (e.message.includes('exceeds balance')) return err(res, e.message);
+    logger.error('payment error:', e.message);
+    return serverErr(res, 'Payment recording failed');
+  }
+});
+
+// ── GET /api/fees/payments/:studentId — payment history ───────
+router.get('/payments/:studentId', isStaff, async (req, res) => {
+  const { rows } = await query(
+    `SELECT p.id, p.amount, p.method, p.reference, p.mpesa_receipt, p.payment_date,
+            p.receipt_no, p.status, p.notes, u.name as received_by
+     FROM payments p LEFT JOIN users u ON u.id = p.received_by
+     WHERE p.student_id = $1 AND p.school_id = $2
+     ORDER BY p.payment_date DESC, p.created_at DESC`,
+    [req.params.studentId, req.schoolId]
+  );
+  return ok(res, rows);
+});
+
+// ── POST /api/fees/mpesa/stk — initiate M-Pesa STK push ───────
+router.post('/mpesa/stk', isAccountant, async (req, res) => {
+  const { phone, amount, studentId, accountRef } = req.body;
+  const missing = validateRequired(req.body, ['phone', 'amount', 'studentId']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+
+  try {
+    const normalPhone = normalizePhone(phone).replace('+', '');
+    const mpesaEnv    = process.env.MPESA_ENV || 'sandbox';
+    const baseUrl     = mpesaEnv === 'production'
+      ? 'https://api.safaricom.co.ke'
+      : 'https://sandbox.safaricom.co.ke';
+
+    // Get M-Pesa OAuth token
+    const creds = Buffer.from(`${process.env.MPESA_CONSUMER_KEY}:${process.env.MPESA_CONSUMER_SECRET}`).toString('base64');
+    const tokenRes = await axios.get(`${baseUrl}/oauth/v1/generate?grant_type=client_credentials`, {
+      headers: { Authorization: `Basic ${creds}` },
+      timeout: 10000,
+    });
+    const accessToken = tokenRes.data.access_token;
+
+    // Build STK push
+    const shortcode  = process.env.MPESA_SHORTCODE || '174379';
+    const passkey    = process.env.MPESA_PASSKEY;
+    const timestamp  = new Date().toISOString().replace(/[-:T.Z]/g,'').slice(0,14);
+    const password   = Buffer.from(`${shortcode}${passkey}${timestamp}`).toString('base64');
+
+    const stkRes = await axios.post(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
+      BusinessShortCode: shortcode,
+      Password:          password,
+      Timestamp:         timestamp,
+      TransactionType:   'CustomerPayBillOnline',
+      Amount:            Math.ceil(amount),
+      PartyA:            normalPhone,
+      PartyB:            shortcode,
+      PhoneNumber:       normalPhone,
+      CallBackURL:       process.env.MPESA_CALLBACK_URL,
+      AccountReference:  accountRef || studentId,
+      TransactionDesc:   `School Fees Payment`,
+    }, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: 15000,
+    });
+
+    // Record pending M-Pesa transaction
+    const txnId = uuidv4();
+    await query(
+      `INSERT INTO mpesa_transactions (id, school_id, checkout_request_id, merchant_request_id, amount, phone_number, reference, student_id, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'pending')`,
+      [txnId, req.schoolId, stkRes.data.CheckoutRequestID, stkRes.data.MerchantRequestID,
+       amount, normalPhone, accountRef||studentId, studentId]
+    );
+
+    logger.info(`M-Pesa STK sent to ${normalPhone} — KSh ${amount} — ${stkRes.data.CheckoutRequestID}`);
+    return ok(res, {
+      checkoutRequestId: stkRes.data.CheckoutRequestID,
+      customerMessage: stkRes.data.CustomerMessage,
+    }, 'STK push sent. Customer will receive a prompt on their phone.');
+
+  } catch (e) {
+    const mpesaError = e.response?.data?.errorMessage || e.message;
+    logger.error('M-Pesa STK error:', mpesaError);
+    return err(res, `M-Pesa error: ${mpesaError}`, 502);
+  }
+});
+
+// ── POST /api/fees/mpesa/callback — Daraja callback ───────────
+router.post('/mpesa/callback', async (req, res) => {
+  // Always respond 200 immediately to Safaricom
+  res.json({ ResultCode: 0, ResultDesc: 'Success' });
+
+  const body = req.body?.Body?.stkCallback;
+  if (!body) return;
+
+  const checkoutId = body.CheckoutRequestID;
+  const resultCode = body.ResultCode;
+
+  try {
+    if (resultCode === 0) {
+      // Successful payment
+      const items = body.CallbackMetadata?.Item || [];
+      const getItem = (name) => items.find(i => i.Name === name)?.Value;
+
+===== src/routes/hr.js =====
+'use strict';
+const express = require('express');
+const { v4: uuidv4 } = require('uuid');
+const router  = express.Router();
+const { query, transaction } = require('../db/pool');
+const { authenticate, isAdmin, isAdminOrPrin, isStaff } = require('../middleware/auth');
+const { ok, created, err, notFound, serverErr, paginate, getPagination, auditLog, validateRequired } = require('../utils/helpers');
+const logger = require('../utils/logger');
+
+router.use(authenticate);
+
+// ════════════════════════════════════════════════════════════
+// EMPLOYEES
+// ════════════════════════════════════════════════════════════
+
+// GET /api/hr/employees
+router.get('/employees', isStaff, async (req, res) => {
+  const { page, limit, offset } = getPagination(req);
+  const { search, department, role } = req.query;
+  let where = ['school_id = $1'], params = [req.schoolId], i = 2;
+  if (search) { where.push(`(first_name ILIKE $${i} OR last_name ILIKE $${i} OR staff_id ILIKE $${i})`); params.push(`%${search}%`); i++; }
+  if (department) { where.push(`department = $${i}`); params.push(department); i++; }
+  if (role) { where.push(`role = $${i}`); params.push(role); i++; }
+  const whereStr = where.join(' AND ');
+  const count = await query(`SELECT COUNT(*) FROM employees WHERE ${whereStr}`, params);
+  const { rows } = await query(
+    `SELECT id, staff_id, first_name, last_name, role, department, phone, email, basic_salary, status, join_date
+     FROM employees WHERE ${whereStr} ORDER BY last_name, first_name LIMIT $${i} OFFSET $${i+1}`,
+    [...params, limit, offset]
+  );
+  return paginate(res, rows, parseInt(count.rows[0].count), page, limit);
+});
+
+// POST /api/hr/employees
+router.post('/employees', isAdmin, async (req, res) => {
+  const { firstName, lastName, role, department, phone, email, idNumber, kraPin,
+          nssfNo, nhifNo, basicSalary, houseAllowance, transportAllowance, joinDate,
+          contractType, bankName, bankAccount } = req.body;
+  const missing = validateRequired(req.body, ['firstName', 'lastName', 'role', 'basicSalary']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+  try {
+    const { rows: cnt } = await query('SELECT COUNT(*) FROM employees WHERE school_id = $1', [req.schoolId]);
+    const staffId = `STF/${new Date().getFullYear()}/${String(parseInt(cnt[0].count)+1).padStart(3,'0')}`;
+    const { rows } = await query(
+      `INSERT INTO employees (id, school_id, staff_id, first_name, last_name, role, department,
+        phone, email, id_number, kra_pin, nssf_no, nhif_no, basic_salary, house_allowance,
+        transport_allowance, join_date, contract_type, bank_name, bank_account)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
+      [uuidv4(), req.schoolId, staffId, firstName.trim(), lastName.trim(), role, department||null,
+       phone||null, email||null, idNumber||null, kraPin||null, nssfNo||null, nhifNo||null,
+       basicSalary, houseAllowance||0, transportAllowance||0, joinDate||null,
+       contractType||'permanent', bankName||null, bankAccount||null]
+    );
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'CREATE_EMPLOYEE', resource:'employees', resourceId: rows[0].id, req });
+    return created(res, rows[0], `Staff member ${firstName} ${lastName} created (${staffId})`);
+  } catch (e) { logger.error('create employee:', e.message); return serverErr(res); }
+});
+
+// PUT /api/hr/employees/:id
+router.put('/employees/:id', isAdmin, async (req, res) => {
+  const { firstName, lastName, role, department, phone, email, basicSalary,
+          houseAllowance, transportAllowance, status, bankAccount, bankName } = req.body;
+  const { rows } = await query(
+    `UPDATE employees SET
+      first_name = COALESCE($1, first_name), last_name = COALESCE($2, last_name),
+      role = COALESCE($3, role), department = COALESCE($4, department),
+      phone = COALESCE($5, phone), email = COALESCE($6, email),
+      basic_salary = COALESCE($7, basic_salary), house_allowance = COALESCE($8, house_allowance),
+      transport_allowance = COALESCE($9, transport_allowance), status = COALESCE($10, status),
+      bank_name = COALESCE($11, bank_name), bank_account = COALESCE($12, bank_account)
+     WHERE id = $13 AND school_id = $14 RETURNING *`,
+    [firstName, lastName, role, department, phone, email, basicSalary,
+     houseAllowance, transportAllowance, status, bankName, bankAccount,
+     req.params.id, req.schoolId]
+  );
+  if (!rows.length) return notFound(res, 'Employee not found');
+  return ok(res, rows[0], 'Employee updated');
+});
+
+// DELETE /api/hr/employees/:id (soft delete)
+router.delete('/employees/:id', isAdmin, async (req, res) => {
+  const { rows } = await query(
+    "UPDATE employees SET status = 'inactive' WHERE id = $1 AND school_id = $2 RETURNING id",
+    [req.params.id, req.schoolId]
+  );
+  if (!rows.length) return notFound(res, 'Employee not found');
+  return ok(res, {}, 'Employee deactivated');
+});
+
+// GET /api/hr/employees/stats
+router.get('/employees/stats', isAdminOrPrin, async (req, res) => {
+  const { rows } = await query(
+    `SELECT COUNT(*) as total,
+            COUNT(*) FILTER (WHERE status = 'active') as active,
+            COUNT(*) FILTER (WHERE role = 'Teacher') as teachers,
+            ROUND(AVG(basic_salary),0) as avg_salary,
+            SUM(basic_salary) as total_salary_bill
+     FROM employees WHERE school_id = $1`,
+    [req.schoolId]
+  );
+  return ok(res, rows[0]);
+});
+
+// ════════════════════════════════════════════════════════════
+// LEAVE MANAGEMENT
+// ════════════════════════════════════════════════════════════
+
+// GET /api/hr/leave
+router.get('/leave', isStaff, async (req, res) => {
+  const { status } = req.query;
+  let where = ['lr.school_id = $1'], params = [req.schoolId], i = 2;
+  if (status) { where.push(`lr.status = $${i}`); params.push(status); i++; }
+  const { rows } = await query(
+    `SELECT lr.*, e.first_name || ' ' || e.last_name as employee_name, e.role, e.department,
+            u.name as approved_by_name
+     FROM leave_requests lr
+     JOIN employees e ON e.id = lr.employee_id
+     LEFT JOIN users u ON u.id = lr.approved_by
+     WHERE ${where.join(' AND ')}
+     ORDER BY lr.created_at DESC`,
+    params
+  );
+  return ok(res, rows);
+});
+
+// POST /api/hr/leave
+router.post('/leave', isStaff, async (req, res) => {
+  const { employeeId, leaveType, fromDate, toDate, days, reason } = req.body;
+  const missing = validateRequired(req.body, ['employeeId', 'leaveType', 'fromDate', 'toDate', 'days']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+  try {
+    const { rows } = await query(
+      `INSERT INTO leave_requests (id, school_id, employee_id, leave_type, from_date, to_date, days, reason)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+      [uuidv4(), req.schoolId, employeeId, leaveType, fromDate, toDate, days, reason||null]
+    );
+    return created(res, rows[0], 'Leave request submitted');
+  } catch (e) { return serverErr(res); }
+});
+
+// PATCH /api/hr/leave/:id/approve
+router.patch('/leave/:id/approve', isAdminOrPrin, async (req, res) => {
+  const { action } = req.body; // 'approved' | 'rejected'
+  if (!['approved','rejected'].includes(action)) return err(res, 'action must be approved or rejected');
+  const { rows } = await query(
+    `UPDATE leave_requests SET status = $1, approved_by = $2, approved_at = NOW()
+     WHERE id = $3 AND school_id = $4 RETURNING *`,
+    [action, req.user.id, req.params.id, req.schoolId]
+  );
+  if (!rows.length) return notFound(res, 'Leave request not found');
+  await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:`LEAVE_${action.toUpperCase()}`, resource:'leave', resourceId: req.params.id, req });
+  return ok(res, rows[0], `Leave request ${action}`);
+});
+
+// ════════════════════════════════════════════════════════════
+// PAYROLL
+// ════════════════════════════════════════════════════════════
+
+// Kenyan tax computation (KRA 2024 bands)
+function computePayroll(emp) {
+  const basic   = parseFloat(emp.basic_salary)    || 0;
+  const house   = parseFloat(emp.house_allowance) || Math.round(basic * 0.15);
+  const transp  = parseFloat(emp.transport_allowance) || 2000;
+  const gross   = basic + house + transp;
+
+  // NHIF (2024 rates)
+  const nhif = gross >= 100000 ? 1700 : gross >= 80000 ? 1600 : gross >= 60000 ? 1500
+    : gross >= 40000 ? 1200 : gross >= 12000 ? 750 : 300;
+
+  // NSSF (Tier I + Tier II — Kenya 2024)
+  const tierI  = Math.min(basic, 7000) * 0.06;
+  const tierII = Math.min(Math.max(basic - 7000, 0), 29000) * 0.06;
+  const nssf   = Math.min(tierI + tierII, 2160);
+
+  // PAYE (Kenya KRA 2024 bands)
+  const taxable = gross - nhif - nssf;
+  let paye = 0;
+  if (taxable > 57667)      paye = 16950 + (taxable - 57667) * 0.30;
+  else if (taxable > 32667) paye = 8900  + (taxable - 32667) * 0.25;
+  else if (taxable > 24000) paye = 2666  + (taxable - 24000) * 0.15;
+  else if (taxable > 12000) paye = 666   + (taxable - 12000) * 0.10;
+  else                       paye = taxable * 0.10;
+  // Personal relief (KSh 2400/month)
+  paye = Math.max(0, Math.round(paye) - 2400);
+
+  const net = Math.round(gross - nhif - nssf - paye);
+  return { basic, house, transp, gross: Math.round(gross), nhif, nssf: Math.round(nssf), paye, net };
+}
+
+// GET /api/hr/payroll?month=6&year=2025
+router.get('/payroll', isAdminOrPrin, async (req, res) => {
+  const month = parseInt(req.query.month) || new Date().getMonth() + 1;
+  const year  = parseInt(req.query.year)  || new Date().getFullYear();
+
+  const { rows: emps } = await query(
+    `SELECT id, staff_id, first_name, last_name, role, basic_salary, house_allowance, transport_allowance
+     FROM employees WHERE school_id = $1 AND status = 'active'`,
+    [req.schoolId]
+  );
+
+  // Compute payroll for each employee
+  const payslips = emps.map(emp => ({ ...emp, ...computePayroll(emp) }));
+  const totals = payslips.reduce((acc, p) => ({
+    gross: acc.gross + p.gross, nhif: acc.nhif + p.nhif,
+    nssf: acc.nssf + p.nssf, paye: acc.paye + p.paye, net: acc.net + p.net,
+  }), { gross: 0, nhif: 0, nssf: 0, paye: 0, net: 0 });
+
+  return ok(res, { month, year, payslips, totals });
+});
+
+// POST /api/hr/payroll/generate — persist payroll for a month
+router.post('/payroll/generate', isAdmin, async (req, res) => {
+  const { month, year } = req.body;
+  if (!month || !year) return err(res, 'month and year required');
+  try {
+    const { rows: emps } = await query(
+      'SELECT * FROM employees WHERE school_id = $1 AND status = $2', [req.schoolId, 'active']
+    );
+    let created_count = 0;
+    for (const emp of emps) {
+      const p = computePayroll(emp);
+      await query(
+        `INSERT INTO payroll (id, school_id, employee_id, month, year, basic_salary, house_allowance,
+          transport, gross_pay, nhif_deduction, nssf_deduction, paye_deduction, net_pay, status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'draft')
+         ON CONFLICT (employee_id, month, year) DO UPDATE
+         SET gross_pay=$9, nhif_deduction=$10, nssf_deduction=$11, paye_deduction=$12, net_pay=$13`,
+        [uuidv4(), req.schoolId, emp.id, month, year,
+         p.basic, p.house, p.transp, p.gross, p.nhif, p.nssf, p.paye, p.net]
+      );
+      created_count++;
+    }
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'GENERATE_PAYROLL', resource:'payroll', details: { month, year, count: created_count }, req });
+    return ok(res, { generated: created_count, month, year }, `Payroll generated for ${created_count} employees`);
+  } catch (e) { logger.error('payroll generate:', e.message); return serverErr(res); }
+});
+
+module.exports = router;
+===== src/routes/students.js =====
+'use strict';
+const express = require('express');
+const { v4: uuidv4 } = require('uuid');
+const router  = express.Router();
+const { query, transaction } = require('../db/pool');
+const { authenticate, isStaff, isAdmin } = require('../middleware/auth');
+const { ok, created, err, notFound, serverErr, paginate, getPagination, auditLog, validateRequired, generateAdmNo } = require('../utils/helpers');
+const logger = require('../utils/logger');
+
+router.use(authenticate);
+
+// ── GET /api/students — list with search, filter, pagination ──
+router.get('/', isStaff, async (req, res) => {
+  const { page, limit, offset } = getPagination(req);
+  const { search, classId, status, gender } = req.query;
+
+  let where = ['s.school_id = $1'];
+  const params = [req.schoolId];
+  let i = 2;
+
+  if (search) {
+    where.push(`(to_tsvector('english', s.first_name || ' ' || s.last_name) @@ plainto_tsquery('english', $${i}) OR s.adm_no ILIKE $${i+1})`);
+    params.push(search, `%${search}%`);
+    i += 2;
+  }
+  if (classId) { where.push(`s.class_id = $${i}`); params.push(classId); i++; }
+  if (status)  { where.push(`s.status = $${i}`);   params.push(status);  i++; }
+  if (gender)  { where.push(`s.gender = $${i}`);   params.push(gender);  i++; }
+
+  const whereStr = where.join(' AND ');
+
+  try {
+    const countRes = await query(`SELECT COUNT(*) FROM students s WHERE ${whereStr}`, params);
+    const total = parseInt(countRes.rows[0].count);
+
+    const { rows } = await query(
+      `SELECT s.id, s.adm_no, s.first_name, s.last_name, s.gender, s.status,
+              s.admission_date, s.photo_url, s.medical_notes,
+              c.name as class_name, c.stream,
+              g.name as guardian_name, g.phone as guardian_phone,
+              inv.total_amount, inv.amount_paid, inv.balance, inv.status as fee_status
+       FROM students s
+       LEFT JOIN classes c ON c.id = s.class_id
+       LEFT JOIN guardians g ON g.student_id = s.id AND g.is_primary = TRUE
+       LEFT JOIN invoices inv ON inv.student_id = s.id AND inv.term = 'Term 2' AND inv.year = 2025
+       WHERE ${whereStr}
+       ORDER BY s.last_name, s.first_name
+       LIMIT $${i} OFFSET $${i+1}`,
+      [...params, limit, offset]
+    );
+
+    return paginate(res, rows, total, page, limit);
+  } catch (e) {
+    logger.error('students list error:', e.message);
+    return serverErr(res);
+  }
+});
+
+// ── GET /api/students/:id — single student with full detail ───
+router.get('/:id', isStaff, async (req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT s.*, c.name as class_name, c.stream,
+              json_agg(DISTINCT jsonb_build_object(
+                'id',g.id,'name',g.name,'relationship',g.relationship,
+                'phone',g.phone,'email',g.email,'is_primary',g.is_primary
+              )) FILTER (WHERE g.id IS NOT NULL) as guardians,
+              json_agg(DISTINCT jsonb_build_object(
+                'id',inv.id,'term',inv.term,'year',inv.year,
+                'total',inv.total_amount,'paid',inv.amount_paid,
+                'balance',inv.balance,'status',inv.status
+              )) FILTER (WHERE inv.id IS NOT NULL) as invoices
+       FROM students s
+       LEFT JOIN classes c ON c.id = s.class_id
+       LEFT JOIN guardians g ON g.student_id = s.id
+       LEFT JOIN invoices inv ON inv.student_id = s.id
+       WHERE s.id = $1 AND s.school_id = $2
+       GROUP BY s.id, c.name, c.stream`,
+      [req.params.id, req.schoolId]
+    );
+    if (!rows.length) return notFound(res, 'Student not found');
+    return ok(res, rows[0]);
+  } catch (e) {
+    return serverErr(res);
+  }
+});
+
+// ── POST /api/students — create new student ───────────────────
+router.post('/', isAdmin, async (req, res) => {
+  const { firstName, lastName, gender, dateOfBirth, classId, stream,
+          guardianName, guardianPhone, guardianEmail, medicalNotes,
+          previousSchool, religion, bloodGroup, nemisNo, admNo } = req.body;
+
+  const missing = validateRequired(req.body, ['firstName', 'lastName', 'guardianName', 'guardianPhone']);
+  if (missing) return err(res, `Required: ${missing.join(', ')}`);
+
+  try {
+    const result = await transaction(async (client) => {
+      // Auto-generate adm number if not provided
+      const { rows: school } = await client.query('SELECT code FROM schools WHERE id = $1', [req.schoolId]);
+      const prefix = school[0]?.code?.split('/')[0] || 'SCH';
+      const { rows: cnt } = await client.query('SELECT COUNT(*) FROM students WHERE school_id = $1', [req.schoolId]);
+      const finalAdmNo = admNo || `${prefix}/${new Date().getFullYear()}/${String(parseInt(cnt[0].count)+1).padStart(3,'0')}`;
+
+      // Check duplicate
+      const dup = await client.query('SELECT id FROM students WHERE adm_no = $1 AND school_id = $2', [finalAdmNo, req.schoolId]);
+      if (dup.rows.length) throw new Error(`Admission number ${finalAdmNo} already exists`);
+
+      const sid = uuidv4();
+      await client.query(
+        `INSERT INTO students (id, school_id, adm_no, first_name, last_name, gender, date_of_birth,
+          class_id, stream, medical_notes, previous_school, religion, blood_group, nemis_no)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+        [sid, req.schoolId, finalAdmNo, firstName.trim(), lastName.trim(),
+         gender, dateOfBirth || null, classId || null, stream || null,
+         medicalNotes || null, previousSchool || null, religion || null,
+         bloodGroup || null, nemisNo || null]
+      );
+
+      await client.query(
+        `INSERT INTO guardians (id, student_id, school_id, name, phone, email, is_primary)
+         VALUES ($1,$2,$3,$4,$5,$6,TRUE)`,
+        [uuidv4(), sid, req.schoolId, guardianName.trim(), guardianPhone, guardianEmail || null]
+      );
+
+      // Auto-create invoice for current term if class is set
+      if (classId) {
+        const { rows: cls } = await client.query('SELECT level FROM classes WHERE id = $1', [classId]);
+        const level = cls[0]?.level || 'Senior';
+        const fee   = level === 'JSS' ? 11000 : 15000;
+        await client.query(
+          `INSERT INTO invoices (id, school_id, student_id, term, year, total_amount, due_date)
+           VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (student_id, term, year) DO NOTHING`,
+          [uuidv4(), req.schoolId, sid, 'Term 2', 2025, fee, '2025-06-30']
+        );
+      }
+
+      // History log
+      await client.query(
+        `INSERT INTO student_history (id, student_id, school_id, event_type, description, done_by)
+         VALUES ($1,$2,$3,'ADMISSION','Student admitted to school',$4)`,
+        [uuidv4(), sid, req.schoolId, req.user.id]
+      );
+
+      return sid;
+    });
+
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'CREATE_STUDENT', resource:'students', resourceId: result, req });
+    const { rows } = await query('SELECT * FROM students WHERE id = $1', [result]);
+    return created(res, rows[0], 'Student admitted successfully');
+  } catch (e) {
+    if (e.message.includes('already exists')) return err(res, e.message);
+    logger.error('create student error:', e.message);
+    return serverErr(res, 'Failed to create student');
+  }
+});
+
+// ── PUT /api/students/:id — update student ────────────────────
+router.put('/:id', isStaff, async (req, res) => {
+  const { firstName, lastName, gender, dateOfBirth, classId, stream, medicalNotes, status, previousSchool, nemisNo } = req.body;
+  try {
+    const { rows } = await query(
+      `UPDATE students SET
+        first_name = COALESCE($1, first_name),
+        last_name  = COALESCE($2, last_name),
+        gender     = COALESCE($3::gender_type, gender),
+        date_of_birth = COALESCE($4, date_of_birth),
+        class_id   = COALESCE($5, class_id),
+        stream     = COALESCE($6, stream),
+        medical_notes = COALESCE($7, medical_notes),
+        status     = COALESCE($8::student_status, status),
+        previous_school = COALESCE($9, previous_school),
+        nemis_no   = COALESCE($10, nemis_no),
+        updated_at = NOW()
+       WHERE id = $11 AND school_id = $12
+       RETURNING *`,
+      [firstName, lastName, gender, dateOfBirth, classId, stream,
+       medicalNotes, status, previousSchool, nemisNo, req.params.id, req.schoolId]
+    );
+    if (!rows.length) return notFound(res, 'Student not found');
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'UPDATE_STUDENT', resource:'students', resourceId: req.params.id, req });
+    return ok(res, rows[0], 'Student updated');
+  } catch (e) {
+    return serverErr(res);
+  }
+});
+
+// ── DELETE /api/students/:id — soft delete (set inactive) ─────
+router.delete('/:id', isAdmin, async (req, res) => {
+  try {
+    const { rows } = await query(
+      "UPDATE students SET status = 'inactive', updated_at = NOW() WHERE id = $1 AND school_id = $2 RETURNING id, adm_no",
+      [req.params.id, req.schoolId]
+    );
+    if (!rows.length) return notFound(res, 'Student not found');
+    await auditLog({ schoolId: req.schoolId, userId: req.user.id, action:'DEACTIVATE_STUDENT', resource:'students', resourceId: req.params.id, req });
+    return ok(res, {}, 'Student deactivated');
+  } catch (e) {
+    return serverErr(res);
+  }
+});
+
+// ── GET /api/students/:id/attendance — attendance history ─────
+router.get('/:id/attendance', isStaff, async (req, res) => {
+  const { month, year } = req.query;
+  let where = 'a.student_id = $1 AND a.school_id = $2';
+  const params = [req.params.id, req.schoolId];
+  if (month && year) {
+    where += ` AND EXTRACT(MONTH FROM a.date) = $3 AND EXTRACT(YEAR FROM a.date) = $4`;
+    params.push(month, year);
+  }
+  const { rows } = await query(
+    `SELECT a.date, a.session, a.status, a.reason FROM attendance a WHERE ${where} ORDER BY a.date DESC`,
+    params
+  );
+  return ok(res, rows);
+});
+
+// ── GET /api/students/:id/assessment-scores ───────────────────
+router.get('/:id/scores', isStaff, async (req, res) => {
+  const { rows } = await query(
+    `SELECT s.name as subject, a.term, a.year, a.type, sc.rubric_level, sc.score, sc.grade, sc.remarks
+     FROM assessment_scores sc
+     JOIN assessments a ON a.id = sc.assessment_id
+     JOIN subjects s ON s.id = a.subject_id
+     WHERE sc.student_id = $1 AND sc.school_id = $2
+     ORDER BY a.year DESC, a.term DESC`,
+    [req.params.id, req.schoolId]
+  );
+  return ok(res, rows);
+});
+
+// ── GET /api/students/stats/summary — dashboard stats ─────────
+router.get('/stats/summary', isStaff, async (req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT
+        COUNT(*) as total,
+        COUNT(*) FILTER (WHERE gender = 'Male') as male,
+        COUNT(*) FILTER (WHERE gender = 'Female') as female,
+        COUNT(*) FILTER (WHERE status = 'active') as active,
+        COUNT(*) FILTER (WHERE admission_date >= CURRENT_DATE - INTERVAL '30 days') as new_this_month
+       FROM students WHERE school_id = $1 AND status != 'inactive'`,
+      [req.schoolId]
+    );
+    return ok(res, rows[0]);
+  } catch (e) {
+    return serverErr(res);
+  }
+});

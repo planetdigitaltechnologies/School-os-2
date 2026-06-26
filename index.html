@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+    <title>School OS Kenya</title>
+
+    <style>
+      :root {
+        --primary: #1e40af;
+        --sidebar: #0f172a;
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --border: #e2e8f0;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Inter, sans-serif;
+      }
+
+      body {
+        background: var(--bg);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* LOGIN */
+
+      #auth-screen {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      }
+
+      .auth-card {
+        width: 400px;
+        background: white;
+        padding: 40px;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      }
+
+      .auth-card h1 {
+        margin-bottom: 20px;
+      }
+
+      .form-control {
+        width: 100%;
+        padding: 12px;
+        margin-bottom: 15px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+      }
+
+      .btn {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        background: var(--primary);
+        color: white;
+        cursor: pointer;
+      }
+
+      /* APP */
+
+      #app {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        width: 260px;
+        background: var(--sidebar);
+        color: white;
+        padding: 20px;
+      }
+
+      .logo {
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 30px;
+      }
+
+      .nav-item {
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        cursor: pointer;
+      }
+
+      .nav-item:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .main {
+        flex: 1;
+      }
+
+      .header {
+        height: 70px;
+        background: white;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 20px;
+      }
+
+      .content {
+        padding: 25px;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+      }
+
+      .card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        border: 1px solid var(--border);
+      }
+
+      .metric {
+        font-size: 30px;
+        font-weight: 700;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="auth-screen">
+      <div class="auth-card">
+        <h1>School OS Kenya</h1>
+
+        <input id="login-email" class="form-control" placeholder="Email" />
+
+        <input
+          id="login-password"
+          type="password"
+          class="form-control"
+          placeholder="Password"
+        />
+
+        <button id="login-btn" class="btn">Login</button>
+      </div>
+    </div>
+
+    <div id="app" class="hidden">
+      <div class="sidebar">
+        <div class="logo">🏫 School OS</div>
+
+        <div class="nav-item">Dashboard</div>
+
+        <div class="nav-item">Students</div>
+
+        <div class="nav-item">Attendance</div>
+
+        <div class="nav-item">Fees</div>
+
+        <div class="nav-item">Reports</div>
+
+        <div class="nav-item" id="logout-btn">Logout</div>
+      </div>
+
+      <div class="main">
+        <div class="header">
+          <h2 id="page-title">Dashboard</h2>
+
+          <div id="current-user">User</div>
+        </div>
+
+        <div class="content">
+          <div class="cards">
+            <div class="card">
+              Students
+              <div class="metric" id="student-count">0</div>
+            </div>
+
+            <div class="card">
+              Attendance
+              <div class="metric">98%</div>
+            </div>
+
+            <div class="card">
+              Revenue
+              <div class="metric">KES 0</div>
+            </div>
+
+            <div class="card">
+              Teachers
+              <div class="metric">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentUser = null;
+
+      async function api(path, options = {}) {
+        const token = localStorage.getItem("token");
+
+        const response = await fetch(path, {
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          ...options,
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Request failed");
+        }
+
+        return data;
+      }
+
+      async function doLogin() {
+        const email = document.getElementById("login-email").value.trim();
+
+        const password = document.getElementById("login-password").value.trim();
+
+        try {
+          const result = await api("/api/auth/login", {
+            method: "POST",
+            body: JSON.stringify({
+              email,
+              password,
+            }),
+          });
+
+          localStorage.setItem("token", result.data.accessToken);
+
+          currentUser = result.data.user;
+
+          sessionStorage.setItem("schoolos_user", JSON.stringify(currentUser));
+
+          document.getElementById("auth-screen").classList.add("hidden");
+
+          document.getElementById("app").classList.remove("hidden");
+
+          initApp();
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+
+      function initApp() {
+        document.getElementById("current-user").textContent = currentUser.name;
+
+        loadDashboard();
+      }
+
+      async function loadDashboard() {
+        try {
+          const me = await api("/api/auth/me");
+
+          console.log(me);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      function logout() {
+        localStorage.clear();
+        sessionStorage.clear();
+
+        location.reload();
+      }
+
+      document.getElementById("login-btn").addEventListener("click", doLogin);
+
+      document.getElementById("logout-btn").addEventListener("click", logout);
+
+      const saved = sessionStorage.getItem("schoolos_user");
+
+      if (saved) {
+        currentUser = JSON.parse(saved);
+
+        document.getElementById("auth-screen").classList.add("hidden");
+
+        document.getElementById("app").classList.remove("hidden");
+
+        initApp();
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,83 @@
+2026-06-15 21:44:06.329 EAT [12650] LOG:  starting PostgreSQL 16.14 (Homebrew) on x86_64-apple-darwin19.6.0, compiled by Apple clang version 12.0.0 (clang-1200.0.32.29), 64-bit
+2026-06-15 21:44:06.332 EAT [12650] LOG:  listening on IPv6 address "::1", port 5432
+2026-06-15 21:44:06.332 EAT [12650] LOG:  listening on IPv4 address "127.0.0.1", port 5432
+2026-06-15 21:44:06.333 EAT [12650] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5432"
+2026-06-15 21:44:06.338 EAT [12653] LOG:  database system was shut down at 2026-06-15 21:43:10 EAT
+2026-06-15 21:44:06.350 EAT [12650] LOG:  database system is ready to accept connections
+2026-06-15 21:44:27.816 EAT [12660] FATAL:  database "mac" does not exist
+2026-06-15 21:46:05.823 EAT [12688] FATAL:  role "schoolos_user" does not exist
+2026-06-15 21:49:06.347 EAT [12651] LOG:  checkpoint starting: time
+2026-06-15 21:49:06.351 EAT [12651] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.001 s, total=0.005 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/1513928, redo lsn=0/15138F0
+2026-06-15 21:54:06.361 EAT [12651] LOG:  checkpoint starting: time
+2026-06-15 21:55:41.965 EAT [12651] LOG:  checkpoint complete: wrote 942 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=95.581 s, sync=0.021 s, total=95.604 s; sync files=475, longest=0.001 s, average=0.001 s; distance=4344 kB, estimate=4344 kB; lsn=0/1B957D8, redo lsn=0/1951A48
+2026-06-15 21:58:28.434 EAT [13491] LOG:  invalid length of startup packet
+2026-06-15 21:58:29.586 EAT [13492] LOG:  invalid length of startup packet
+2026-06-15 21:58:29.589 EAT [13495] LOG:  invalid length of startup packet
+2026-06-15 21:58:29.594 EAT [13496] LOG:  invalid length of startup packet
+2026-06-15 21:58:30.880 EAT [13498] LOG:  invalid length of startup packet
+2026-06-15 21:58:35.904 EAT [13499] LOG:  invalid length of startup packet
+2026-06-15 21:58:35.907 EAT [13501] LOG:  invalid length of startup packet
+2026-06-15 21:58:35.911 EAT [13502] LOG:  invalid length of startup packet
+2026-06-15 22:19:07.050 EAT [12651] LOG:  checkpoint starting: time
+2026-06-15 22:19:43.942 EAT [12651] LOG:  checkpoint complete: wrote 366 buffers (2.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=36.880 s, sync=0.011 s, total=36.892 s; sync files=122, longest=0.001 s, average=0.001 s; distance=2319 kB, estimate=4141 kB; lsn=0/1B95978, redo lsn=0/1B95940
+2026-06-16 01:46:17.611 EAT [17145] FATAL:  role "fixit_user" does not exist
+2026-06-16 14:59:02.057 EAT [12650] LOG:  received smart shutdown request
+2026-06-16 14:59:02.063 EAT [12650] LOG:  background worker "logical replication launcher" (PID 12656) exited with exit code 1
+2026-06-16 14:59:02.063 EAT [12651] LOG:  shutting down
+2026-06-16 14:59:02.064 EAT [12651] LOG:  checkpoint starting: shutdown immediate
+2026-06-16 14:59:02.068 EAT [12651] LOG:  checkpoint complete: wrote 0 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.001 s, total=0.005 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=3727 kB; lsn=0/1B95A28, redo lsn=0/1B95A28
+2026-06-16 14:59:02.072 EAT [12650] LOG:  database system is shut down
+2026-06-16 15:51:19.826 EAT [4623] LOG:  starting PostgreSQL 16.14 (Homebrew) on x86_64-apple-darwin19.6.0, compiled by Apple clang version 12.0.0 (clang-1200.0.32.29), 64-bit
+2026-06-16 15:51:19.828 EAT [4623] LOG:  listening on IPv6 address "::1", port 5432
+2026-06-16 15:51:19.828 EAT [4623] LOG:  listening on IPv4 address "127.0.0.1", port 5432
+2026-06-16 15:51:19.829 EAT [4623] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5432"
+2026-06-16 15:51:19.838 EAT [4623] FATAL:  postmaster became multithreaded during startup
+2026-06-16 15:51:19.838 EAT [4623] HINT:  Set the LC_ALL environment variable to a valid locale.
+2026-06-16 15:51:19.839 EAT [4623] LOG:  database system is shut down
+2026-06-16 15:57:10.579 EAT [4653] LOG:  starting PostgreSQL 16.14 (Homebrew) on x86_64-apple-darwin19.6.0, compiled by Apple clang version 12.0.0 (clang-1200.0.32.29), 64-bit
+2026-06-16 15:57:10.582 EAT [4653] LOG:  listening on IPv6 address "::1", port 5432
+2026-06-16 15:57:10.582 EAT [4653] LOG:  listening on IPv4 address "127.0.0.1", port 5432
+2026-06-16 15:57:10.583 EAT [4653] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5432"
+2026-06-16 15:57:10.587 EAT [4656] LOG:  database system was shut down at 2026-06-16 14:59:02 EAT
+2026-06-16 15:57:10.597 EAT [4653] LOG:  database system is ready to accept connections
+2026-06-16 15:57:30.178 EAT [4662] FATAL:  database "mac" does not exist
+2026-06-16 16:02:10.588 EAT [4654] LOG:  checkpoint starting: time
+2026-06-16 16:02:10.600 EAT [4654] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.001 s, total=0.013 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/1B95B10, redo lsn=0/1B95AD8
+2026-06-16 16:32:10.594 EAT [4654] LOG:  checkpoint starting: time
+2026-06-16 16:32:12.117 EAT [4654] LOG:  checkpoint complete: wrote 16 buffers (0.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=1.519 s, sync=0.003 s, total=1.524 s; sync files=11, longest=0.001 s, average=0.001 s; distance=2 kB, estimate=2 kB; lsn=0/1B966D0, redo lsn=0/1B96698
+2026-06-16 17:46:32.802 EAT [4653] LOG:  received smart shutdown request
+2026-06-16 17:46:32.806 EAT [4653] LOG:  background worker "logical replication launcher" (PID 4659) exited with exit code 1
+2026-06-16 17:46:32.806 EAT [4654] LOG:  shutting down
+2026-06-16 17:46:32.806 EAT [4654] LOG:  checkpoint starting: shutdown immediate
+2026-06-16 17:46:32.808 EAT [4654] LOG:  checkpoint complete: wrote 0 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=2 kB; lsn=0/1B96780, redo lsn=0/1B96780
+2026-06-16 17:46:32.812 EAT [4653] LOG:  database system is shut down
+2026-06-17 09:21:37.652 EAT [1078] LOG:  starting PostgreSQL 16.14 (Homebrew) on x86_64-apple-darwin19.6.0, compiled by Apple clang version 12.0.0 (clang-1200.0.32.29), 64-bit
+2026-06-17 09:21:37.654 EAT [1078] LOG:  listening on IPv6 address "::1", port 5432
+2026-06-17 09:21:37.654 EAT [1078] LOG:  listening on IPv4 address "127.0.0.1", port 5432
+2026-06-17 09:21:37.655 EAT [1078] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5432"
+2026-06-17 09:21:37.664 EAT [1081] LOG:  database system was shut down at 2026-06-16 17:46:32 EAT
+2026-06-17 09:21:37.674 EAT [1078] LOG:  database system is ready to accept connections
+2026-06-17 09:26:37.664 EAT [1079] LOG:  checkpoint starting: time
+2026-06-17 09:26:37.669 EAT [1079] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.001 s, total=0.005 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/1B96868, redo lsn=0/1B96830
+2026-06-17 10:48:01.810 EAT [1079] LOG:  checkpoint starting: time
+2026-06-17 10:48:02.625 EAT [1079] LOG:  checkpoint complete: wrote 9 buffers (0.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.811 s, sync=0.003 s, total=0.815 s; sync files=9, longest=0.001 s, average=0.001 s; distance=3 kB, estimate=3 kB; lsn=0/1B97730, redo lsn=0/1B976F8
+2026-06-17 11:28:02.084 EAT [1079] LOG:  checkpoint starting: time
+2026-06-17 11:28:02.895 EAT [1079] LOG:  checkpoint complete: wrote 9 buffers (0.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.807 s, sync=0.002 s, total=0.811 s; sync files=9, longest=0.001 s, average=0.001 s; distance=4 kB, estimate=4 kB; lsn=0/1B989F0, redo lsn=0/1B989B8
+2026-06-17 16:56:14.904 EAT [1079] LOG:  checkpoint starting: time
+2026-06-17 16:56:15.721 EAT [1079] LOG:  checkpoint complete: wrote 9 buffers (0.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.812 s, sync=0.002 s, total=0.817 s; sync files=9, longest=0.001 s, average=0.001 s; distance=5 kB, estimate=5 kB; lsn=0/1B99F48, redo lsn=0/1B99F10
+2026-06-17 17:58:50.871 EAT [1079] LOG:  checkpoint starting: time
+2026-06-17 18:00:26.066 EAT [1079] LOG:  checkpoint complete: wrote 939 buffers (5.7%); 1 WAL file(s) added, 0 removed, 0 recycled; write=95.131 s, sync=0.012 s, total=95.195 s; sync files=306, longest=0.001 s, average=0.001 s; distance=4351 kB, estimate=4351 kB; lsn=0/1FD9D78, redo lsn=0/1FD9D40
+2026-06-17 18:08:50.085 EAT [1079] LOG:  checkpoint starting: time
+2026-06-17 18:09:12.635 EAT [1079] LOG:  checkpoint complete: wrote 224 buffers (1.4%); 0 WAL file(s) added, 0 removed, 1 recycled; write=22.524 s, sync=0.023 s, total=22.551 s; sync files=161, longest=0.001 s, average=0.001 s; distance=1135 kB, estimate=4029 kB; lsn=0/20F5B58, redo lsn=0/20F5B20
+2026-06-17 18:18:50.655 EAT [1079] LOG:  checkpoint starting: time
+2026-06-17 18:18:53.696 EAT [1079] LOG:  checkpoint complete: wrote 31 buffers (0.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=3.034 s, sync=0.005 s, total=3.041 s; sync files=21, longest=0.001 s, average=0.001 s; distance=12 kB, estimate=3628 kB; lsn=0/20F8CA8, redo lsn=0/20F8C70
+2026-06-18 13:32:29.215 EAT [13948] FATAL:  database "mac" does not exist
+2026-06-18 13:39:08.996 EAT [14260] FATAL:  database "mac" does not exist
+2026-06-18 13:43:35.875 EAT [1079] LOG:  checkpoint starting: time
+2026-06-18 13:45:31.751 EAT [1079] LOG:  checkpoint complete: wrote 1154 buffers (7.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=115.841 s, sync=0.033 s, total=115.877 s; sync files=450, longest=0.001 s, average=0.001 s; distance=5673 kB, estimate=5673 kB; lsn=0/2683238, redo lsn=0/2683200
+2026-06-18 18:10:18.590 EAT [1078] LOG:  received smart shutdown request
+2026-06-18 18:10:18.594 EAT [1078] LOG:  background worker "logical replication launcher" (PID 1084) exited with exit code 1
+2026-06-18 18:10:18.594 EAT [1079] LOG:  shutting down
+2026-06-18 18:10:18.595 EAT [1079] LOG:  checkpoint starting: shutdown immediate
+2026-06-18 18:10:18.599 EAT [1079] LOG:  checkpoint complete: wrote 0 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.006 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=5106 kB; lsn=0/26832E8, redo lsn=0/26832E8
+2026-06-18 18:10:18.607 EAT [1078] LOG:  database system is shut down

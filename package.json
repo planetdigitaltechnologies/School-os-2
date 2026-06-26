@@ -1,0 +1,41 @@
+{
+  "name": "school-os-kenya",
+  "version": "1.0.0",
+  "description": "School OS Kenya — Production School Management System (PostgreSQL)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js",
+    "setup": "node scripts/migrate.js && node scripts/seed.js",
+    "backup": "node scripts/backup.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "axios": "^1.6.2",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "node-cron": "^4.2.1",
+    "pg": "^8.11.3",
+    "uuid": "^14.0.0",
+    "winston": "^3.11.0"
+  },
+  "keywords": [
+    "school",
+    "kenya",
+    "cbc",
+    "erp",
+    "pwa",
+    "postgresql"
+  ],
+  "license": "MIT"
+}
